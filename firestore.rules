@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // הדגמה בלבד: כל מי שנכנס לאתר (כניסה אנונימית) קורא וכותב.
+    match /{collection}/{doc} {
+      allow read, write: if request.auth != null
+        && collection in ['users', 'letters', 'notifs'];
+    }
+  }
+}

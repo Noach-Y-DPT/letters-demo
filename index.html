@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>מכתבים משותפים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, calm clinical tool for a small team
+   IDEA a shared letter folder: each profession is a coloured tab that lights up when its part is written
+   PICTURE on login, a stack of letter sheets with profession tabs; inside, each letter row shows its profession dots
+   COLOUR white ground, deep ink, royal blue lead, status green/amber/orange/red
+   TYPE Rubik display + Assistant text (both Hebrew)
+   LAYOUT one centred column up to 760px, phone-first; menu as large stacked buttons */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1218);--ink:light-dark(#141821,#eef1f6);--mute:light-dark(#5b6372,#a3acbb);--line:light-dark(#e3e6ec,#2a303b);--card:light-dark(#f6f7fa,#171b23);--lead:light-dark(#2340d8,#7f95ff);--leadInk:#fff;--ok:light-dark(#12854f,#4fd393);--warn:light-dark(#b7791f,#f2c14e);--late:light-dark(#c8321e,#ff7a66)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip;margin:0}
+#app{direction:rtl;max-width:760px;margin:0 auto;padding-block:20px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:Rubik,Assistant,sans-serif;letter-spacing:-.01em;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,7vw,46px)}
+h2{font-size:26px;margin-bottom:14px}
+h3{font-size:19px;margin:22px 0 8px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--lead);outline-offset:1px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.btn{border:0;border-radius:12px;padding:11px 18px;min-height:44px;background:var(--lead);color:var(--leadInk);font-weight:700}
+.btn.q{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.danger{background:transparent;color:var(--late);border:1.5px solid var(--late)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:hover:not(:disabled){filter:brightness(1.07)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.who{color:var(--mute);font-size:15px}
+.link{background:none;border:0;color:var(--lead);font-weight:600;padding:6px 0}
+.login{display:grid;gap:18px;padding-top:12px}
+.login svg{width:100%;height:auto;max-height:260px}
+.menu{display:grid;gap:12px}
+.mbtn{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:18px 20px;font-size:20px;font-weight:700;font-family:Rubik,Assistant,sans-serif;min-height:72px}
+.mbtn.main{background:var(--lead);color:var(--leadInk);border-color:var(--lead);font-size:23px;min-height:92px}
+.mbtn small{font-family:Assistant;font-weight:600;font-size:15px;opacity:.8}
+.badge{display:inline-block;min-width:26px;padding:1px 8px;border-radius:99px;background:var(--late);color:#fff;font-size:14px;text-align:center}
+.row{display:block;width:100%;text-align:right;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--rowbg,var(--card))}
+.row .l1{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:18px}
+.row .l2{color:var(--mute);font-size:15px;display:flex;gap:14px;flex-wrap:wrap}
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.dot{font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;border:1.5px solid var(--line);color:var(--mute);white-space:nowrap}
+.dot.d{background:color-mix(in srgb,var(--ok) 16%,transparent);border-color:var(--ok);color:var(--ok)}
+.new{color:var(--lead);font-size:14px;font-weight:700}
+.empty{color:var(--mute);padding:14px;border:1.5px dashed var(--line);border-radius:14px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0}
+.step{font-size:14px;font-weight:600;text-align:center;padding:8px 4px;border-radius:10px;background:var(--card);color:var(--mute);border:1.5px solid var(--line)}
+.step.on{background:color-mix(in srgb,var(--lead) 14%,transparent);border-color:var(--lead);color:var(--lead)}
+.step.done{background:color-mix(in srgb,var(--ok) 14%,transparent);border-color:var(--ok);color:var(--ok)}
+.part{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.part .s{font-size:15px;color:var(--mute)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.cmt{border-right:3px solid var(--lead);padding:6px 12px;margin:8px 0;background:var(--card);border-radius:6px}
+.cmt b{font-size:15px}.cmt span{color:var(--mute);font-size:13px;margin-right:8px}
+.chk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.chk label{margin:0;font-weight:600;display:flex;gap:8px;align-items:center;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
+.chk input{width:auto}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note{font-size:14px;color:var(--mute);margin-top:22px;line-height:1.5}
+.err{color:var(--late);font-weight:600;margin-top:8px}
+.notif{padding:10px 0;border-bottom:1px solid var(--line)}
+.notif.u{font-weight:700}
+.notif small{color:var(--mute);display:block;font-weight:400}
+.utbl{width:100%;border-collapse:collapse;font-size:15px}
+.utbl td,.utbl th{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+<div id="app"><p>טוען...</p></div>
+
+<script>
+{
+const DISC={pt:'פיזיותרפיה',ot:'ריפוי בעיסוק',slp:'קלינאות תקשורת',diet:'תזונה',phys:'רפואת שיקום',psy:'פסיכולוגיה',sw:'עבודה סוציאלית',nurse:'סיעוד',office:'משרד',mgmt:'ניהול שיקום'};
+const WRITING=['pt','ot','slp','diet','phys','psy','sw','nurse'];
+const ROLE={staff:'מטפל/ת',head:'ראש תחום',office:'מנהלת משרד',director:'מנהלת שיקום'};
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const digits=s=>String(s||'').replace(/\D/g,'');
+const today=()=>new Date().toISOString().slice(0,10);
+const addDays=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const daysTo=d=>Math.round((new Date(d+'T12:00:00')-new Date(today()+'T12:00:00'))/864e5);
+const fmtD=d=>d?d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(2,4):'';
+const fmtT=t=>{if(!t)return'';const x=new Date(t);return x.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+x.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+
+let db=null,users={},letters={},notifs={},meId=store.get('letters_me'),view='menu',cur=null,ready=false,loadErr='',msg='',hist={q:'',from:'',to:''};
+const me=()=>users[meId];
+const isHead=u=>u&&(u.role==='head'||u.role==='director');
+const canManage=(u,disc)=>u&&(u.admin||(u.heads||[]).includes(disc));
+const uname=id=>users[id]?.name||'—';
+
+function rowTone(l){const n=daysTo(l.due);if(l.status!=='open')return'';const c=n<=0?'--late':n<=2?'--late':n<=4?'--warn':'--ok';const p=n<=0?22:n<=2?12:n<=4?14:6;return`--rowbg:color-mix(in srgb,var(${c}) ${p}%,var(--bg))`}
+function dueLabel(l){const n=daysTo(l.due);return n<0?`באיחור ${-n} ימים`:n===0?'היום':`עוד ${n} ימים`}
+function allDone(l){return l.parts.every(p=>p.done)}
+function stage(l){return l.status==='closed'?3:l.status==='office'?2:allDone(l)?1:0}
+function hasNew(l){const s=(me()?.seen||{})[l.id];const c=l.comments||[];if(!c.length)return false;const last=c[c.length-1];return last.by!==meId&&(!s||last.at>s)}
+
+async function notify(to,text,letterId){if(!to||to===meId)return;try{await db.collection('notifs').add({to,text,letterId:letterId||'',at:new Date().toISOString(),read:false})}catch(e){}}
+async function saveLetter(l,action){const h=(l.history||[]).concat(action?[{at:new Date().toISOString(),by:meId,a:action}]:[]);const data={...l,history:h};delete data.id;try{await db.doc('letters/'+l.id).set(data)}catch(e){msg='השמירה נכשלה, נסו שוב.';render()}}
+
+function render(){
+  if(!db){app.innerHTML=`<h1>מכתבים משותפים</h1><p class="empty">${esc(loadErr||'מתחבר לנתונים...')}</p>`;return}
+  if(!ready){app.innerHTML=`<h1>מכתבים משותפים</h1><p class="empty">${esc(loadErr||'טוען נתונים...')}</p>`;return}
+  if(!me()){meId=null;return renderLogin()}
+  const V={menu:renderMenu,new:renderNew,mine:renderMine,letter:renderLetter,history:renderHistory,settings:renderSettings,notifs:renderNotifs}[view]||renderMenu;
+  V();
+}
+function header(title){const u=me();return`<div class="top"><div>${view!=='menu'?'<button class="link" data-go="menu">→ לתפריט</button>':''}<h2 style="margin:4px 0 0">${esc(title)}</h2></div><div class="who">${esc(u.name)} · ${esc(ROLE[u.role]||'')}${u.disc&&DISC[u.disc]&&u.role!=='office'&&u.role!=='director'?' · '+esc(DISC[u.disc]):''}<br><button class="link" id="logout">יציאה</button></div></div>${msg?`<p class="err">${esc(msg)}</p>`:''}`}
+
+function renderLogin(){
+  const list=Object.values(users).filter(u=>u.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'he'));
+  const tabs=['#2340d8','#12854f','#d9731a','#8a3ffc','#c8321e','#0e8fa3'];
+  app.innerHTML=`<div class="login">
+  <svg viewBox="0 0 640 260" role="img" aria-label="ערימת מכתבים עם לשוניות מקצועות">
+    ${[0,1,2].map(i=>`<g transform="translate(${150+i*28},${40-i*14}) rotate(${-4+i*4} 170 110)"><rect width="340" height="200" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>${[0,1,2,3,4].map(j=>`<rect x="34" y="${46+j*26}" width="${j===4?150:272}" height="9" rx="4.5" fill="var(--line)"/>`).join('')}</g>`).join('')}
+    ${tabs.map((c,i)=>`<g><rect x="${222+i*44}" y="${2+(i%2)*6}" width="36" height="34" rx="8" fill="${c}"/>${i<4?`<path d="M${231+i*44} ${19+(i%2)*6} l6 6 l11 -12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:''}</g>`).join('')}
+  </svg>
+  <div><h1>מכתבים משותפים</h1><p style="color:var(--mute);margin:6px 0 0">מרכז השיקום · מעקב אחרי כתיבת מכתבי הערכה וסיכום</p></div>
+  <form id="lf"><label for="lu">שם</label><input id="lu" autocomplete="username" placeholder="השם שלך כפי שנרשם">
+  <label for="lp">מספר טלפון</label><input id="lp" inputmode="tel" autocomplete="tel" placeholder="050-0000000">
+  <div class="err" id="lerr"></div><button class="btn" style="width:100%;margin-top:14px" type="submit">כניסה</button></form>
+  ${list.length?'':'<p class="empty">עדיין אין משתמשים ברשימה.</p>'}
+  <p class="note">גרסת הדגמה. הכניסה בשם וטלפון אינה אבטחה אמיתית, ואין להזין כאן מידע רפואי.</p></div>`;
+  document.getElementById('lf').onsubmit=e=>{e.preventDefault();const nm=document.getElementById('lu').value.trim().replace(/\s+/g,' '),ph=digits(document.getElementById('lp').value),u=list.find(x=>x.name.trim()===nm&&digits(x.phone)===ph),id=u?.id;
+    if(!u||!ph){document.getElementById('lerr').textContent='השם והטלפון לא תואמים לרשימה.';return}
+    meId=id;store.set('letters_me',id);view='menu';msg='';render()};
+}
+
+function myOpen(){const u=me();const open=Object.values(letters).filter(l=>l.status!=='closed');
+  if(u.role==='office')return{a:open.filter(l=>l.status==='office'),b:open.filter(l=>l.status==='open')};
+  const mine=open.filter(l=>l.parts.some(p=>p.user===meId));
+  return{a:mine.filter(l=>l.parts.some(p=>p.user===meId&&!p.done)),b:mine.filter(l=>l.parts.every(p=>p.user!==meId||p.done))};}
+function reminders(){const out=[];Object.values(letters).forEach(l=>{if(l.status!=='open'||!l.remind)return;const p=l.parts.find(p=>p.user===meId&&!p.done);if(!p)return;const since=-daysTo(l.createdAt.slice(0,10));if(since>=l.remind)out.push(l)});return out}
+
+function renderMenu(){
+  const m=myOpen(),un=Object.values(notifs).filter(n=>!n.read).length+reminders().length,u=me();
+  app.innerHTML=header('שלום '+u.name)+`<div class="menu">
+  ${u.role!=='office'?`<button class="mbtn main" data-go="new">פתיחת מכתב חדש<small>＋</small></button>`:''}
+  <button class="mbtn" data-go="mine">מכתבים פתוחים שלי<small>${m.a.length?`<span class="badge">${m.a.length}</span> ${u.role==='office'?'ממתינים לשליחה':'ממתינים לי'}`:'אין ממתינים'}</small></button>
+  <button class="mbtn" data-go="notifs">התראות<small>${un?`<span class="badge">${un}</span>`:'אין חדשות'}</small></button>
+  <button class="mbtn" data-go="history">היסטוריית מכתבים<small>${Object.values(letters).filter(l=>l.status==='closed').length} נסגרו</small></button>
+  <button class="mbtn" data-go="settings">הגדרות<small>${canManage(u,u.disc)||u.admin?'משתמשים ופרטים':'פרטים אישיים'}</small></button></div>
+  <p class="note">גרסת הדגמה: התראות מופיעות בתוך האפליקציה בלבד. התראה קופצת בטלפון תתווסף בגרסה על Microsoft 365.</p>`;
+}
+
+function letterRow(l){
+  return`<button class="row" data-open="${esc(l.id)}" style="${rowTone(l)}"><div class="l1"><span>${esc(l.patient)}${l.sample?' <small style="color:var(--mute);font-weight:400">(דוגמה)</small>':''}</span><span style="white-space:nowrap">${l.status==='open'?esc(dueLabel(l)):l.status==='office'?'במשרד':'נשלח'}</span></div>
+  <div class="dots">${l.parts.map(p=>`<span class="dot ${p.done?'d':''}">${p.done?'✓ ':''}${esc(DISC[p.disc])}</span>`).join('')}</div>
+  <div class="l2"><span>נפתח ${esc(fmtD(l.createdAt.slice(0,10)))}</span><span>יעד ${esc(fmtD(l.due))}</span><span>${esc(l.recipient)}</span>${hasNew(l)?'<span class="new">● הערה חדשה</span>':''}</div></button>`;
+}
+function renderMine(){
+  const m=myOpen(),office=me().role==='office',by=a=>a.sort((x,y)=>x.due.localeCompare(y.due));
+  app.innerHTML=header('מכתבים פתוחים שלי')+`<h3>${office?'הגיעו למשרד, ממתינים לשליחה':'ממתינים לי'}</h3>${by(m.a).map(letterRow).join('')||'<p class="empty">אין מכתבים שממתינים לך.</p>'}
+  <h3>${office?'בכתיבה אצל הצוות':'סימנתי "בוצע", עוד לא נשלחו'}</h3>${by(m.b).map(letterRow).join('')||'<p class="empty">אין מכתבים בשלב הזה.</p>'}`;
+}
+
+function renderNew(){
+  const staffOf=d=>Object.values(users).filter(u=>u.active!==false&&u.disc===d&&u.role!=='office'&&u.role!=='director');
+  app.innerHTML=header('פתיחת מכתב חדש')+`<form id="nf">
+  <label for="np">מזהה מטופל</label><input id="np" maxlength="20" placeholder="שם פרטי ואות משפחה, למשל: דנה ל.">
+  <label for="nr">נמען</label><select id="nr"><option>קופה</option><option>מטופל</option><option>מטופל וקופה</option></select>
+  <label>מקצועות משתתפים ומי כותב</label><div id="nd">${WRITING.map(d=>{const s=staffOf(d);return`<div class="part"><label style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" data-d="${d}" style="width:auto" ${s.length?'':'disabled'}> ${esc(DISC[d])}</label>${s.length?`<select data-u="${d}" style="width:auto;min-width:140px">${s.map(u=>`<option value="${esc(u.id)}" ${u.id===meId?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`:'<span class="s">אין משתמשים בתחום</span>'}</div>`}).join('')}</div>
+  <div class="grid2"><div><label for="ndue">תאריך יעד</label><input id="ndue" type="date" value="${addDays(today(),7)}"></div>
+  <div><label for="nrem">תזכורת למי שלא סימן</label><select id="nrem"><option value="">ללא תזכורת</option>${[2,3,5,7].map(n=>`<option value="${n}">אחרי ${n} ימים</option>`).join('')}</select></div></div>
+  <label for="nc">המלצות והערות כלליות</label><textarea id="nc" rows="3" placeholder="למשל: המלצה להמשך סדרה ואשפוז יום שיקומי"></textarea>
+  <div class="err" id="nerr"></div><button class="btn" style="width:100%;margin-top:16px" type="submit">פתיחת המכתב ושליחת התראה למשתתפים</button></form>
+  <p class="note">אין לרשום כאן תוכן מכתב או פרטים מזהים מעבר לשם פרטי ואות ראשונה של שם המשפחה.</p>`;
+  document.getElementById('nf').onsubmit=async e=>{e.preventDefault();const err=document.getElementById('nerr');
+    const patient=document.getElementById('np').value.trim();
+    const parts=[...app.querySelectorAll('[data-d]')].filter(c=>c.checked).map(c=>({disc:c.dataset.d,user:app.querySelector(`[data-u="${c.dataset.d}"]`).value,done:false}));
+    if(!patient){err.textContent='חסר מזהה מטופל.';return}
+    if(/\d{5,}/.test(patient)){err.textContent='נראה שהוזן מספר מזהה. רשמו רק שם פרטי ואות משפחה.';return}
+    if(!parts.length){err.textContent='בחרו לפחות מקצוע אחד.';return}
+    const now=new Date().toISOString(),c=document.getElementById('nc').value.trim(),rem=document.getElementById('nrem').value;
+    const l={patient,recipient:document.getElementById('nr').value,createdBy:meId,createdAt:now,due:document.getElementById('ndue').value||addDays(today(),7),remind:rem?+rem:null,parts,status:'open',comments:c?[{by:meId,at:now,text:c}]:[],history:[{at:now,by:meId,a:'פתח/ה את המכתב'}]};
+    e.submitter&&(e.submitter.disabled=true);
+    try{const ref=await db.collection('letters').add(l);for(const p of parts)await notify(p.user,`שובצת למכתב של ${patient} (${DISC[p.disc]}), יעד ${fmtD(l.due)}`,ref.id);cur=ref.id;view='letter';msg=''}catch(x){err.textContent='השמירה נכשלה, נסו שוב.';e.submitter&&(e.submitter.disabled=false);return}
+    render()};
+}
+
+function renderLetter(){
+  const l=letters[cur];if(!l){view='mine';return render()}
+  const u=me(),head=isHead(u),st=stage(l),amPart=l.parts.some(p=>p.user===meId);
+  const seen={...(u.seen||{})};const lastC=(l.comments||[]).slice(-1)[0];
+  if(lastC&&lastC.at>(seen[l.id]||'')){seen[l.id]=lastC.at;db.doc('users/'+meId).update({seen}).catch(()=>{})}
+  const stepN=['כתיבה','כולם סיימו','נשלח למשרד','נשלח למטופל/לקופה'];
+  app.innerHTML=header(l.patient)+`<div class="l2" style="color:var(--mute)">נפתח ע"י ${esc(uname(l.createdBy))} ב-${esc(fmtT(l.createdAt))} · נמען: ${esc(l.recipient)}${l.remind?` · תזכורת אחרי ${l.remind} ימים`:''}</div>
+  <div class="steps">${stepN.map((s,i)=>`<div class="step ${i<st||st===3?'done':i===st?'on':''}">${s}</div>`).join('')}</div>
+  <div class="part"><div><b>תאריך יעד:</b> ${esc(fmtD(l.due))} ${l.status==='open'?'· '+esc(dueLabel(l)):''}</div>${head&&l.status!=='closed'?`<div class="acts"><input type="date" id="ldue" value="${esc(l.due)}" style="width:auto"><button class="btn q" id="sdue">עדכון</button></div>`:''}</div>
+  <h3>חלקי המכתב</h3>${l.parts.map((p,i)=>`<div class="part"><div><b>${esc(DISC[p.disc])}</b> · ${esc(uname(p.user))}<div class="s">${p.done?`✓ בוצע ${esc(fmtT(p.doneAt))}${p.doneBy&&p.doneBy!==p.user?' ע"י '+esc(uname(p.doneBy)):''}`:'ממתין'}</div></div>
+    <div class="acts">${l.status==='open'&&!p.done&&(p.user===meId||head)?`<button class="btn ok" data-done="${i}">ביצעתי</button>`:''}${l.status==='open'&&p.done&&head?`<button class="btn danger" data-undo="${i}">ביטול סימון</button>`:''}</div></div>`).join('')}
+  <div class="acts" style="margin-top:16px">
+    ${l.status==='open'&&(amPart||head)&&u.role!=='office'?`<button class="btn" id="toOffice" ${allDone(l)?'':'disabled'}>נשלח למשרד</button>${allDone(l)?'':'<span class="s" style="color:var(--mute);align-self:center">יתאפשר אחרי שכל המקצועות יסמנו</span>'}`:''}
+    ${l.status==='office'&&u.role==='office'?`<button class="btn" id="sendOut">נשלח ל${esc(l.recipient)}</button>`:''}
+    ${l.status==='office'&&u.role!=='office'?`<span style="color:var(--mute)">נשלח למשרד ${esc(fmtT(l.officeAt))}. ממתין למנהלת המשרד.</span>`:''}
+    ${l.status==='closed'?`<span style="color:var(--ok);font-weight:700">נשלח ל${esc(l.recipient)} ${esc(fmtT(l.sentAt))} ע"י ${esc(uname(l.sentBy))}</span>`:''}</div>
+  <h3>המלצות והערות</h3>${(l.comments||[]).map(c=>`<div class="cmt"><b>${esc(uname(c.by))}</b><span>${esc(fmtT(c.at))}</span><div>${esc(c.text)}</div></div>`).join('')||'<p class="empty">אין הערות עדיין.</p>'}
+  ${l.status!=='closed'?`<form id="cf" style="display:flex;gap:8px;margin-top:8px"><input id="ct" placeholder="הוספת הערה או המלצה"><button class="btn q" type="submit">הוספה</button></form>`:''}
+  <details style="margin-top:22px"><summary style="cursor:pointer;color:var(--mute)">היסטוריית פעולות</summary>${(l.history||[]).map(h=>`<div class="notif"><small>${esc(fmtT(h.at))}</small>${esc(uname(h.by))}: ${esc(h.a)}</div>`).join('')}</details>`;
+  const L=()=>JSON.parse(JSON.stringify(letters[cur]));
+  app.querySelectorAll('[data-done]').forEach(b=>b.onclick=async()=>{const x=L(),p=x.parts[+b.dataset.done];p.done=true;p.doneAt=new Date().toISOString();p.doneBy=meId;await saveLetter(x,`סימן/ה "בוצע" ב${DISC[p.disc]}`);
+    if(p.user!==meId)await notify(p.user,`${me().name} סימן/ה "בוצע" על חלקך במכתב של ${x.patient}`,x.id);
+    if(allDone(x))for(const q of x.parts)await notify(q.user,`כל החלקים במכתב של ${x.patient} בוצעו. אפשר לסמן "נשלח למשרד".`,x.id)});
+  app.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{const i=+b.dataset.undo,row=b.closest('.part');if(row.querySelector('form'))return;
+    const f=document.createElement('form');f.style.cssText='display:flex;gap:8px;width:100%';f.innerHTML='<input placeholder="הערה קצרה למטפל (לא חובה)"><button class="btn danger" type="submit">אישור ביטול</button>';row.appendChild(f);f.querySelector('input').focus();
+    f.onsubmit=async e=>{e.preventDefault();const note=f.querySelector('input').value.trim(),x=L(),p=x.parts[i];p.done=false;delete p.doneAt;delete p.doneBy;await saveLetter(x,`ביטל/ה סימון ב${DISC[p.disc]}${note?': '+note:''}`);await notify(p.user,`${me().name} ביטל/ה את סימון "בוצע" שלך במכתב של ${x.patient}${note?'. הערה: '+note:''}`,x.id)}});
+  const t=document.getElementById('toOffice');if(t)t.onclick=async()=>{const x=L();x.status='office';x.officeAt=new Date().toISOString();x.officeBy=meId;await saveLetter(x,'סימן/ה "נשלח למשרד"');for(const o of Object.values(users).filter(u=>u.role==='office'))await notify(o.id,`מכתב של ${x.patient} הגיע למשרד, לשליחה ל${x.recipient}`,x.id)};
+  const s=document.getElementById('sendOut');if(s)s.onclick=async()=>{const x=L();x.status='closed';x.sentAt=new Date().toISOString();x.sentBy=meId;await saveLetter(x,`סימן/ה "נשלח ל${x.recipient}"`);await notify(x.createdBy,`המכתב של ${x.patient} נשלח ל${x.recipient}`,x.id)};
+  const sd=document.getElementById('sdue');if(sd)sd.onclick=async()=>{const v=document.getElementById('ldue').value;if(!v)return;const x=L();if(x.due===v)return;x.due=v;await saveLetter(x,`שינה/תה תאריך יעד ל-${fmtD(v)}`)};
+  const cf=document.getElementById('cf');if(cf)cf.onsubmit=async e=>{e.preventDefault();const v=document.getElementById('ct').value.trim();if(!v)return;const x=L();x.comments=(x.comments||[]).concat([{by:meId,at:new Date().toISOString(),text:v}]);await saveLetter(x,null)};
+}
+
+function renderNotifs(){
+  const mine=Object.values(notifs).sort((a,b)=>b.at.localeCompare(a.at)),rem=reminders();
+  app.innerHTML=header('התראות')+`${rem.map(l=>`<button class="row" data-open="${esc(l.id)}"><b>תזכורת:</b> עוד לא סימנת "בוצע" במכתב של ${esc(l.patient)} · יעד ${esc(fmtD(l.due))}</button>`).join('')}
+  ${mine.map(n=>`<div class="notif ${n.read?'':'u'}">${n.letterId&&letters[n.letterId]?`<button class="link" data-open="${esc(n.letterId)}" style="text-align:right;font-weight:inherit;color:inherit">${esc(n.text)}</button>`:esc(n.text)}<small>${esc(fmtT(n.at))}</small></div>`).join('')||(rem.length?'':'<p class="empty">אין התראות.</p>')}`;
+  mine.filter(n=>!n.read).forEach(n=>db.doc('notifs/'+n.id).update({read:true}).catch(()=>{}));
+}
+
+function renderHistory(){
+  const q=hist.q.trim(),list=Object.values(letters).filter(l=>l.status==='closed'&&(!q||l.patient.includes(q))&&(!hist.from||l.sentAt.slice(0,10)>=hist.from)&&(!hist.to||l.sentAt.slice(0,10)<=hist.to)).sort((a,b)=>b.sentAt.localeCompare(a.sentAt));
+  app.innerHTML=header('היסטוריית מכתבים')+`<div class="grid2"><div><label for="hq">חיפוש מזהה מטופל</label><input id="hq" value="${esc(hist.q)}"></div><div class="grid2"><div><label for="hf">מתאריך</label><input id="hf" type="date" value="${esc(hist.from)}"></div><div><label for="ht">עד תאריך</label><input id="ht" type="date" value="${esc(hist.to)}"></div></div></div>
+  <h3>${list.length} מכתבים</h3><div id="hl">${list.map(letterRow).join('')||'<p class="empty">אין מכתבים סגורים שמתאימים לחיפוש.</p>'}</div>`;
+  ['hq','hf','ht'].forEach(id=>document.getElementById(id).onchange=e=>{hist[{hq:'q',hf:'from',ht:'to'}[id]]=e.target.value;renderHistory()});
+}
+
+function renderSettings(){
+  const u=me(),discs=u.admin?Object.keys(DISC):(u.heads||[]),manage=discs.length>0;
+  const list=Object.values(users).filter(x=>discs.includes(x.disc)).sort((a,b)=>(a.disc+a.name).localeCompare(b.disc+b.name,'he'));
+  app.innerHTML=header('הגדרות')+`<h3>הפרטים שלי</h3><div class="grid2"><div><label for="sn">שם</label><input id="sn" value="${esc(u.name)}"></div><div><label for="sp">טלפון</label><input id="sp" inputmode="tel" value="${esc(u.phone)}"></div></div>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="spush" style="width:auto" ${u.push!==false?'checked':''}> התראה קופצת בטלפון (תפעל בגרסה על Microsoft 365)</label>
+  <button class="btn q" id="ssave" style="margin-top:10px">שמירת הפרטים</button>
+  ${manage?`<h3>ניהול משתמשים${u.admin?' (כל התחומים)':' ('+esc(discs.map(d=>DISC[d]).join(', '))+')'}</h3><div class="scroll"><table class="utbl"><thead><tr><th>שם</th><th>תחום</th><th>תפקיד</th><th>טלפון</th><th></th></tr></thead><tbody>${list.map(x=>`<tr style="${x.active===false?'opacity:.5':''}"><td>${esc(x.name)}</td><td>${esc(DISC[x.disc])}</td><td>${esc(ROLE[x.role])}</td><td style="white-space:nowrap">${esc(x.phone)}</td><td>${x.id!==meId?`<button class="link" data-tog="${esc(x.id)}">${x.active===false?'החזרה':'הסרה'}</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+  <form id="af"><h3>הוספת משתמש</h3><div class="grid2"><div><label for="an">שם</label><input id="an"></div><div><label for="ap">טלפון</label><input id="ap" inputmode="tel"></div>
+  <div><label for="ad">תחום</label><select id="ad">${discs.map(d=>`<option value="${d}">${esc(DISC[d])}</option>`).join('')}</select></div>
+  <div><label for="ar">תפקיד</label><select id="ar"><option value="staff">מטפל/ת</option>${u.admin?'<option value="head">ראש תחום</option><option value="office">מנהלת משרד</option><option value="director">מנהלת שיקום</option>':''}</select></div></div>
+  <div class="err" id="aerr"></div><button class="btn" style="margin-top:12px" type="submit">הוספה</button></form>`:''}
+  ${Object.values(letters).some(l=>l.sample)&&u.admin?`<h3>נתוני דוגמה</h3><button class="btn danger" id="clr">מחיקת מכתבי הדוגמה</button>`:''}`;
+  document.getElementById('ssave').onclick=async()=>{const n=document.getElementById('sn').value.trim(),p=document.getElementById('sp').value.trim();if(!n||!digits(p)){msg='שם וטלפון הם שדות חובה.';return render()}msg='';await db.doc('users/'+meId).update({name:n,phone:p,push:document.getElementById('spush').checked}).catch(()=>{msg='השמירה נכשלה.';render()})};
+  app.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{const x=users[b.dataset.tog];db.doc('users/'+x.id).update({active:x.active===false}).catch(()=>{})});
+  const af=document.getElementById('af');if(af)af.onsubmit=async e=>{e.preventDefault();const n=document.getElementById('an').value.trim(),p=document.getElementById('ap').value.trim(),d=document.getElementById('ad').value,r=document.getElementById('ar').value,er=document.getElementById('aerr');
+    if(!n||digits(p).length<9){er.textContent='צריך שם ומספר טלפון מלא.';return}
+    if(Object.values(users).some(x=>digits(x.phone)===digits(p))){er.textContent='מספר הטלפון כבר רשום אצל משתמש אחר.';return}
+    const role=r==='office'?'office':r==='director'?'director':r;await db.collection('users').add({name:n,phone:p,disc:role==='office'?'office':role==='director'?'mgmt':d,role,heads:role==='head'?[d]:[],admin:role==='director',active:true}).catch(()=>{er.textContent='ההוספה נכשלה.'})};
+  const clr=document.getElementById('clr');if(clr)clr.onclick=async()=>{if(clr.dataset.c!=='1'){clr.dataset.c='1';clr.textContent='לחצו שוב לאישור המחיקה';return}for(const l of Object.values(letters).filter(l=>l.sample))await db.doc('letters/'+l.id).delete().catch(()=>{})};
+}
+
+app.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){view=g.dataset.go;msg='';render();window.scrollTo(0,0);return}
+  const o=e.target.closest('[data-open]');if(o){cur=o.dataset.open;view='letter';msg='';render();window.scrollTo(0,0);return}
+  if(e.target.id==='logout'){meId=null;store.set('letters_me',null);view='menu';render()}});
+
+async function seed(){
+  const D=n=>addDays(today(),n),T=(n,h)=>D(n)+'T'+String(h).padStart(2,'0')+':00:00.000Z';
+  const U=[['yochai','יוחאי','pt','head',['pt'],true],['ilana','אילנה','pt'],['yehuda','יהודה','pt'],['shirel','שיראל','ot','head',['ot']],['gal','גל','ot'],['adi','עדי','ot'],['batya','בתיה','slp'],['diana','דיאנה','slp'],['lena','לנה','diet'],['alexei','אלכסיי','phys'],['liat','ליאת','psy','head',['psy','sw']],['hananel','חננאל','psy'],['binyamin','בנימין','psy'],['hila','הילה','sw'],['neta','נטע','sw'],['alina','אלינה','office','office'],['noa','נועה','office','office'],['paula','פולה','mgmt','director',[],true]];
+  const b=db.batch();
+  U.forEach(([id,name,disc,role='staff',heads=[],admin=false],i)=>b.set(db.doc('users/u-'+id),{name,phone:'050-00000'+String(i+1).padStart(2,'0'),disc,role,heads,admin,active:true}));
+  const P=(disc,u,done,d)=>done?{disc,user:'u-'+u,done:true,doneAt:T(d,10),doneBy:'u-'+u}:{disc,user:'u-'+u,done:false};
+  const L={
+    s1:{patient:'דנה ל.',recipient:'קופה',createdBy:'u-yochai',createdAt:T(-4,9),due:D(3),remind:3,status:'open',parts:[P('pt','yochai',1,-3),P('ot','shirel'),P('slp','batya')],comments:[{by:'u-yochai',at:T(-4,9),text:'המלצה: המשך סדרה של 12 טיפולים ואשפוז יום שיקומי.'},{by:'u-batya',at:T(-1,13),text:'מסכימה. אוסיף המלצה להמשך טיפול בבליעה.'}]},
+    s2:{patient:'משה כ.',recipient:'מטופל',createdBy:'u-ilana',createdAt:T(-8,8),due:D(-1),remind:null,status:'open',parts:[P('pt','ilana',1,-6),P('psy','liat'),P('sw','hila',1,-5)],comments:[]},
+    s3:{patient:'רחל ב.',recipient:'מטופל וקופה',createdBy:'u-alexei',createdAt:T(-6,7),due:D(1),remind:2,status:'open',parts:[P('pt','yochai'),P('diet','lena',1,-2),P('phys','alexei',1,-5)],comments:[{by:'u-alexei',at:T(-6,7),text:'ממליץ על סיום טיפול והמשך מעקב בקהילה.'}]},
+    s4:{patient:'יוסף ש.',recipient:'קופה',createdBy:'u-yehuda',createdAt:T(-9,10),due:D(-2),remind:null,status:'office',officeAt:T(-1,14),officeBy:'u-yehuda',parts:[P('pt','yehuda',1,-7),P('ot','gal',1,-2)],comments:[]},
+    s5:{patient:'שרה מ.',recipient:'מטופל',createdBy:'u-shirel',createdAt:T(-16,10),due:D(-9),remind:null,status:'closed',officeAt:T(-10,10),officeBy:'u-shirel',sentAt:T(-9,9),sentBy:'u-alina',parts:[P('ot','shirel',1,-12),P('slp','diana',1,-11)],comments:[]}};
+  Object.entries(L).forEach(([id,l])=>b.set(db.doc('letters/'+id),{...l,sample:true,history:[{at:l.createdAt,by:l.createdBy,a:'פתח/ה את המכתב'}]}));
+  b.set(db.doc('notifs/n1'),{to:'u-yochai',text:'שובצת למכתב של רחל ב. (פיזיותרפיה)',letterId:'s3',at:T(-6,7),read:false});
+  await b.commit();
+}
+
+let unN=null,got={u:false,l:false};
+function subNotifs(){if(unN)unN();notifs={};if(!meId)return;unN=db.collection('notifs').where('to','==',meId).onSnapshot(s=>{notifs={};s.docs.forEach(d=>notifs[d.id]={id:d.id,...d.data()});if(ready)render()},()=>{})}
+let lastMe=meId;
+(async()=>{
+  const timer=setTimeout(()=>{if(!ready){loadErr='אי אפשר להגיע לנתונים כרגע. נסו לרענן בעוד רגע.';render()}},10000);
+  try{if(!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.projectId)throw 0;firebase.initializeApp(FIREBASE_CONFIG);await firebase.auth().signInAnonymously();db=firebase.firestore()}catch(e){db=null}
+  if(!db){clearTimeout(timer);loadErr='אין חיבור למסד הנתונים. בדקו את הגדרות Firebase.';return render()}
+  try{const u=await db.collection('users').limit(1).get();if(u.empty)await seed()}catch(e){}
+  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);subNotifs()}};
+  db.collection('users').onSnapshot(s=>{users={};s.docs.forEach(d=>users[d.id]={id:d.id,...d.data()});got.u=true;done();render()},e=>{loadErr='טעינת המשתמשים נכשלה.';render()});
+  db.collection('letters').onSnapshot(s=>{letters={};s.docs.forEach(d=>{const x=d.data();letters[d.id]={id:d.id,...x,parts:x.parts||[]}});got.l=true;done();render()},e=>{loadErr='טעינת המכתבים נכשלה.';render()});
+  setInterval(()=>{if(meId!==lastMe){lastMe=meId;if(ready)subNotifs()}},500);
+  render();
+})();
+}
+</script>
+
+</body>
+</html>
