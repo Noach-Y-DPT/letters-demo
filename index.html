@@ -575,7 +575,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2133';
+const APP_VERSION='2026-11-28.2135';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
@@ -609,7 +609,13 @@ let lastMe=meId;
   try{if(!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.projectId)throw 0;firebase.initializeApp(FIREBASE_CONFIG);await firebase.auth().signInAnonymously();db=firebase.firestore()}catch(e){db=null}
   if(!db){clearTimeout(timer);loadErr='אין חיבור למסד הנתונים. בדקו את הגדרות Firebase.';return render()}
   try{const u=await db.collection('users').limit(1).get();if(u.empty)await seed()}catch(e){}
-  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);subNotifs();if(!drList||!drList.seeded)seedDr()}};
+  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);subNotifs();if(!drList||!drList.seeded)seedDr();if(!drHist['drhist-sample'])seedDrHist()}};
+  function seedDrHist(){const now=Date.now(),D=n=>new Date(now+n*864e5).toISOString().slice(0,10),off=Object.values(users).find(u=>u.role==='office')?.id||'u-alina';
+    db.doc('letters/drhist-sample').set({type:'drhist',sample:true,date:D(-10),closedAt:D(-10)+'T14:30:00.000Z',closedBy:off,scheduled:[
+      {name:'שרה מ.',note:'מעקב אחרי אירוע מוחי, התאמת טיפול תרופתי',by:off,at:D(-16)+'T09:00:00.000Z'},
+      {name:'יוסף ש.',note:'כאבי גב תחתון, שאלה לגבי הפניה להדמיה',by:off,at:D(-15)+'T10:00:00.000Z',recBy:'u-yehuda'},
+      {name:'חנה ב.',note:'הערכה לקראת סיום אשפוז יום',by:off,at:D(-14)+'T11:00:00.000Z'},
+      {name:'משה כ.',by:off,at:D(-13)+'T08:00:00.000Z'}]}).catch(()=>{})}
   // נתוני דוגמה לרשימה לרופא שיקום (רק אם עוד אין רשימה)
   function seedDr(){const now=Date.now(),T=(dd,h)=>new Date(now+dd*864e5).toISOString().slice(0,10)+'T'+String(h).padStart(2,'0')+':00:00.000Z',off=Object.values(users).find(u=>u.role==='office')?.id||'u-alina';
     const X=drList||{},S=[{name:'יעקב ד.',note:'מעקב אחרי ניתוח ברך, שאלה לגבי משככי כאבים',by:off,at:T(-3,9)},{name:'מרים ש.',note:'החמרה בספסטיות',by:off,at:T(-2,10),recBy:'u-shirel'},{name:'אבי ר.',by:off,at:T(-1,11)}],R=[{name:'רונית ג.',note:'ירידה בתפקוד בשבועיים האחרונים, לשקול בירור נוירולוגי',by:'u-ilana',at:T(-1,13)},{name:'דוד פ.',note:'כאבי כתף שלא משתפרים בטיפול, שאלה לגבי הזרקה',by:'u-gal',at:T(0,8)}];
