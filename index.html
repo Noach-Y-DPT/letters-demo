@@ -78,6 +78,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .modal p{font-size:19px;font-weight:700;margin:0 0 16px}
 .editrow td{background:var(--card)}
 .plist{max-height:50vh;overflow:auto}
+.btn.wa{background:#1f8f4e;color:#fff;text-decoration:none;display:inline-flex;align-items:center}
 input.short{border-color:var(--late);background:color-mix(in srgb,var(--late) 12%,var(--bg))}
 .toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;max-width:480px;margin:0 auto;z-index:8;direction:rtl;text-align:right;border:0;border-radius:14px;padding:14px 16px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 @media(max-width:600px){.grid2{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -211,6 +212,9 @@ function renderNew(){
     render()};
 }
 
+function waLink(l){const url=location.href.split('#')[0].split('?')[0];
+  const t=`נפתח מכתב משותף: ${l.patient}\nנמען: ${l.recipient}\nמשתתפים: ${l.parts.map(p=>DISC[p.disc]+' ('+uname(p.user)+')').join(', ')}\nתאריך יעד: ${fmtD(l.due)}\nלסימון באפליקציה: ${url}`;
+  return 'https://wa.me/?text='+encodeURIComponent(t)}
 function renderLetter(){
   const l=letters[cur];if(!l){view='mine';return render()}
   const u=me(),head=isHead(u),st=stage(l),amPart=l.parts.some(p=>p.user===meId);
@@ -220,6 +224,7 @@ function renderLetter(){
   app.innerHTML=header(l.patient)+`<div class="l2" style="color:var(--mute)">נפתח ע"י ${esc(uname(l.createdBy))} ב-${esc(fmtT(l.createdAt))} · נמען: ${esc(l.recipient)}${l.remind?` · תזכורת אחרי ${l.remind} ימים`:''}</div>
   <div class="steps">${stepN.map((s,i)=>`<div class="step ${i<st||st===3?'done':i===st?'on':''}">${s}</div>`).join('')}</div>
   <div class="part"><div><b>תאריך יעד:</b> ${esc(fmtD(l.due))} ${l.status==='open'?'· '+esc(dueLabel(l)):''}</div>${head&&l.status!=='closed'?`<div class="acts"><input type="date" id="ldue" value="${esc(l.due)}" style="width:auto"><button class="btn q" id="sdue">עדכון</button></div>`:''}</div>
+  ${l.status!=='closed'?`<div class="acts" style="margin-top:12px"><a class="btn wa" href="${esc(waLink(l))}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a></div>`:''}
   <h3>חלקי המכתב</h3>${l.parts.map((p,i)=>`<div class="part"><div><b>${esc(DISC[p.disc])}</b> · ${esc(uname(p.user))}<div class="s">${p.done?`✓ בוצע ${esc(fmtT(p.doneAt))}${p.doneBy&&p.doneBy!==p.user?' ע"י '+esc(uname(p.doneBy)):''}`:'ממתין'}</div></div>
     <div class="acts">${l.status==='open'&&!p.done&&(p.user===meId||head)?`<button class="btn ok" data-done="${i}">ביצעתי</button>`:''}${l.status==='open'&&p.done&&canUndoPart(u,p)?`<button class="btn danger" data-undo="${i}">ביטול סימון</button>`:''}</div></div>`).join('')}
   <div class="acts" style="margin-top:16px">
