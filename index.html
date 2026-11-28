@@ -158,6 +158,9 @@ const isHead=u=>u&&(u.role==='head'||u.role==='director');
 const canManage=(u,disc)=>u&&(u.admin||(u.heads||[]).includes(disc));
 const canUndoPart=(u,p)=>u&&(p.user===u.id||u.admin||(u.heads||[]).includes(p.disc));
 const canUndoOffice=(u,l)=>u&&(u.admin||l.parts.some(p=>(u.heads||[]).includes(p.disc)));
+const canCancel=(u,l)=>u&&(l.createdBy===u.id||canUndoOffice(u,l));
+const staffOf=d=>Object.values(users).filter(u=>u.active!==false&&u.disc===d&&u.role!=='office'&&u.role!=='director');
+const LIVE=l=>l.status==='open'||l.status==='office';
 const canEditUsers=u=>u&&(u.id==='u-yochai'||u.editUsers===true);
 let editId=null;
 function ask(text,buttons){return new Promise(res=>{const m=document.createElement('div');m.className='modal';m.innerHTML='<div><p></p><div class="acts"></div></div>';m.querySelector('p').textContent=text;
@@ -201,7 +204,7 @@ function renderLogin(){
     meId=id;store.set('letters_me',id);lastAct=0;touch();view='menu';msg='';render()};
 }
 
-function myOpen(){const u=me();const open=Object.values(letters).filter(l=>l.status!=='closed');
+function myOpen(){const u=me();const open=Object.values(letters).filter(LIVE);
   if(u.role==='office')return{a:open.filter(l=>l.status==='office'),b:open.filter(l=>l.status==='open')};
   const mine=open.filter(l=>l.parts.some(p=>p.user===meId));
   const team=(u.admin||(u.heads||[]).length)?open.filter(l=>!l.parts.some(p=>p.user===meId)&&(u.admin||l.parts.some(p=>(u.heads||[]).includes(p.disc)))):[];
@@ -221,7 +224,7 @@ function renderMenu(){
 
 function progress(l){const d=l.parts.filter(p=>p.done).length,t=l.parts.length;return`<div class="prog"><i><b style="width:${t?Math.round(100*d/t):0}%"></b></i>${d} מתוך ${t} סימנו</div>`}
 function letterRow(l){
-  return`<button class="row" data-open="${esc(l.id)}" style="${rowTone(l)}"><div class="l1"><span>${esc(l.patient)}${l.sample?' <small style="color:var(--mute);font-weight:400">(דוגמה)</small>':''}</span><span style="white-space:nowrap" class="${l.status==='open'&&daysTo(l.due)<0?'late':''}">${l.status==='open'?esc(dueLabel(l)):l.status==='office'?'במשרד':'נשלח'}</span></div>
+  return`<button class="row" data-open="${esc(l.id)}" style="${rowTone(l)}"><div class="l1"><span>${esc(l.patient)}${l.sample?' <small style="color:var(--mute);font-weight:400">(דוגמה)</small>':''}</span><span style="white-space:nowrap" class="${l.status==='open'&&daysTo(l.due)<0?'late':''}">${l.status==='open'?esc(dueLabel(l)):l.status==='office'?'במשרד':l.status==='cancelled'?'בוטל':'נשלח'}</span></div>
   <div class="dots">${l.parts.map(p=>`<span class="dot ${p.done?'d':''}" style="--dc:${DCOL[p.disc]||'#6b7280'}">${p.done?'✓ ':''}${esc(DISC[p.disc])}${l.parts.filter(q=>q.disc===p.disc).length>1?' · '+esc(uname(p.user)):''}</span>`).join('')}</div>
   ${progress(l)}<div class="l2"><span>נפתח ${esc(fmtD(l.createdAt.slice(0,10)))}</span><span>יעד ${esc(fmtD(l.due))}</span><span>${esc(l.recipient)}</span>${hasNew(l)?'<span class="new">● הערה חדשה</span>':''}</div></button>`;
 }
@@ -238,7 +241,6 @@ function mineList(){
 }
 
 function renderNew(){
-  const staffOf=d=>Object.values(users).filter(u=>u.active!==false&&u.disc===d&&u.role!=='office'&&u.role!=='director');
   app.innerHTML=header('פתיחת מכתב חדש')+`<form id="nf">
   <label for="np">מזהה מטופל</label><input id="np" maxlength="20" placeholder="שם פרטי ואות משפחה, למשל: דנה ל.">
   <label for="nr">נמען</label><select id="nr"><option>קופה</option><option>מטופל</option><option>מטופל וקופה</option></select>
@@ -277,18 +279,21 @@ function renderLetter(){
   const stepN=['כתיבה','כולם סיימו','נשלח למשרד','נשלח למטופל/לקופה'];
   app.innerHTML=header(l.patient)+`<div class="l2" style="color:var(--mute)">נפתח ע"י ${esc(uname(l.createdBy))} ב-${esc(fmtT(l.createdAt))} · נמען: ${esc(l.recipient)}${l.remind?` · תזכורת אחרי ${l.remind} ימים`:''}</div>
   <div class="steps">${stepN.map((s,i)=>`<div class="step ${i<st||st===3?'done':i===st?'on':''}">${s}</div>`).join('')}</div>
-  <div class="part"><div><b>תאריך יעד:</b> ${esc(fmtD(l.due))} ${l.status==='open'?'· '+esc(dueLabel(l)):''}</div>${head&&l.status!=='closed'?`<div class="acts"><input type="date" id="ldue" value="${esc(l.due)}" style="width:auto"><button class="btn q" id="sdue">עדכון</button></div>`:''}</div>
-  ${l.status!=='closed'?`<div class="acts" style="margin-top:12px"><a class="btn wa" href="${esc(waLink(l))}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a></div>`:''}
+  <div class="part"><div><b>תאריך יעד:</b> ${esc(fmtD(l.due))} ${l.status==='open'?'· '+esc(dueLabel(l)):''}</div>${head&&LIVE(l)?`<div class="acts"><input type="date" id="ldue" value="${esc(l.due)}" style="width:auto"><button class="btn q" id="sdue">עדכון</button></div>`:''}</div>
+  ${LIVE(l)?`<div class="acts" style="margin-top:12px"><a class="btn wa" href="${esc(waLink(l))}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a></div>`:''}
   <h3>חלקי המכתב</h3>${progress(l)}${l.parts.map((p,i)=>`<div class="part"><div><b>${esc(DISC[p.disc])}</b> · ${esc(uname(p.user))}<div class="s">${p.done?`✓ בוצע ${esc(fmtT(p.doneAt))}${p.doneBy&&p.doneBy!==p.user?' ע"י '+esc(uname(p.doneBy)):''}`:'ממתין'}</div></div>
     <div class="acts">${l.status==='open'&&!p.done&&(p.user===meId||head)?`<button class="btn ok" data-done="${i}">ביצעתי</button>`:''}${l.status==='open'&&p.done&&canUndoPart(u,p)?`<button class="btn danger" data-undo="${i}">ביטול סימון</button>`:''}</div></div>`).join('')}
+  ${l.status==='open'&&u.role!=='office'&&(amPart||head||u.admin||l.createdBy===meId)?`<div class="acts" style="margin-top:8px"><button class="btn q" id="addP">+ הוספת משתתפים</button></div><div id="addBox"></div>`:''}
   <div class="acts" style="margin-top:16px">
     ${l.status==='open'&&(amPart||head)&&u.role!=='office'?`<button class="btn" id="toOffice" ${allDone(l)?'':'disabled'}>נשלח למשרד</button>${allDone(l)?'':'<span class="s" style="color:var(--mute);align-self:center">יתאפשר אחרי שכל המקצועות יסמנו</span>'}`:''}
     ${l.status==='office'&&u.role==='office'?`<button class="btn" id="sendOut">נשלח ל${esc(l.recipient)}</button>`:''}
     ${l.status==='office'&&u.role!=='office'?`<span style="color:var(--mute);align-self:center">נשלח למשרד ${esc(fmtT(l.officeAt))}. ממתין למנהלת המשרד.</span>`:''}
     ${l.status==='office'&&canUndoOffice(u,l)?`<button class="btn danger" id="undoOffice">ביטול "נשלח למשרד"</button>`:''}
+    ${LIVE(l)&&canCancel(u,l)?`<button class="btn danger" id="cancelL">ביטול המכתב</button>`:''}
+    ${l.status==='cancelled'?`<span style="color:var(--late);font-weight:700">המכתב בוטל ${esc(fmtT(l.cancelledAt))} ע"י ${esc(uname(l.cancelledBy))}</span>${canCancel(u,l)?`<button class="btn q" id="restoreL">שחזור המכתב</button>`:''}`:''}
     ${l.status==='closed'?`<span style="color:var(--ok);font-weight:700">נשלח ל${esc(l.recipient)} ${esc(fmtT(l.sentAt))} ע"י ${esc(uname(l.sentBy))}</span>`:''}</div>
   <h3>המלצות והערות</h3>${(l.comments||[]).map(c=>`<div class="cmt"><b>${esc(uname(c.by))}</b><span>${esc(fmtT(c.at))}</span><div>${esc(c.text)}</div></div>`).join('')||'<p class="empty">אין הערות עדיין.</p>'}
-  ${l.status!=='closed'?`<form id="cf" style="display:flex;gap:8px;margin-top:8px"><input id="ct" placeholder="הוספת הערה או המלצה"><button class="btn q" type="submit">הוספה</button></form>`:''}
+  ${LIVE(l)?`<form id="cf" style="display:flex;gap:8px;margin-top:8px"><input id="ct" placeholder="הוספת הערה או המלצה"><button class="btn q" type="submit">הוספה</button></form>`:''}
   <details style="margin-top:22px"><summary style="cursor:pointer;color:var(--mute)">היסטוריית פעולות</summary>${(l.history||[]).map(h=>`<div class="notif"><small>${esc(fmtT(h.at))}</small>${esc(uname(h.by))}: ${esc(h.a)}</div>`).join('')}</details>`;
   const L=()=>JSON.parse(JSON.stringify(letters[cur]));
   app.querySelectorAll('[data-done]').forEach(b=>b.onclick=async()=>{const x=L(),p=x.parts[+b.dataset.done];p.done=true;p.doneAt=new Date().toISOString();p.doneBy=meId;await saveLetter(x,`סימן/ה "בוצע" ב${DISC[p.disc]}`);
@@ -303,6 +308,20 @@ function renderLetter(){
     const x=L();x.status='open';delete x.officeAt;delete x.officeBy;await saveLetter(x,'ביטל/ה "נשלח למשרד"'+(a==='yes'?' והודיע/ה למשרד':''));
     if(a==='yes')for(const o of Object.values(users).filter(u=>u.role==='office'))await notify(o.id,`בוטל "נשלח למשרד" במכתב של ${x.patient}. אין לשלוח אותו עדיין.`,x.id)};
   const s=document.getElementById('sendOut');if(s)s.onclick=async()=>{const x=L();x.status='closed';x.sentAt=new Date().toISOString();x.sentBy=meId;await saveLetter(x,`סימן/ה "נשלח ל${x.recipient}"`);await notify(x.createdBy,`המכתב של ${x.patient} נשלח ל${x.recipient}`,x.id)};
+  const ap=document.getElementById('addP');if(ap)ap.onclick=()=>{const box=document.getElementById('addBox');if(box.innerHTML){box.innerHTML='';return}
+    const have=new Set(l.parts.map(p=>p.user+'|'+p.disc));
+    const g=WRITING.map(d=>{const s=staffOf(d).filter(x=>!have.has(x.id+'|'+d));if(!s.length)return'';return`<div class="part" style="display:block"><b>${esc(DISC[d])}</b><div class="chk" style="margin-top:6px">${s.map(x=>`<label><input type="checkbox" data-au="${esc(x.id)}" data-ad="${d}"> ${esc(x.name)}</label>`).join('')}</div></div>`}).join('');
+    box.innerHTML=g?g+'<div class="acts"><button class="btn" id="addSave">הוספה ושליחת התראה</button><button class="btn q" id="addX">ביטול</button></div>':'<p class="empty">אין מטפלים נוספים להוספה.</p>';
+    const x0=document.getElementById('addX');if(x0)x0.onclick=()=>{box.innerHTML=''};
+    const sv=document.getElementById('addSave');if(sv)sv.onclick=async()=>{const add=[...box.querySelectorAll('[data-au]')].filter(c=>c.checked).map(c=>({disc:c.dataset.ad,user:c.dataset.au,done:false}));if(!add.length)return;
+      const x=L();x.parts=x.parts.concat(add);await saveLetter(x,'הוסיף/ה משתתפים: '+add.map(p=>uname(p.user)+' ('+DISC[p.disc]+')').join(', '));
+      for(const p of add)await notify(p.user,`שובצת למכתב של ${x.patient} (${DISC[p.disc]}), יעד ${fmtD(x.due)}`,x.id)}};
+  const cl=document.getElementById('cancelL');if(cl)cl.onclick=async()=>{const a=await ask(`לבטל את המכתב של ${l.patient}? המכתב לא יימחק, הוא יעבור להיסטוריה כמבוטל, והמשתתפים יקבלו הודעה.`,[['כן, לבטל','yes','danger'],['חזרה',null,'q']]);if(a!=='yes')return;
+    const x=L(),was=x.status;x.status='cancelled';x.cancelledAt=new Date().toISOString();x.cancelledBy=meId;x.prevStatus=was;await saveLetter(x,'ביטל/ה את המכתב');
+    const to=new Set(x.parts.map(p=>p.user).concat([x.createdBy]).concat(was==='office'?Object.values(users).filter(u=>u.role==='office').map(u=>u.id):[]));
+    for(const id of to)await notify(id,`המכתב של ${x.patient} בוטל ע"י ${me().name}${was==='office'?'. אין לשלוח אותו.':''}`,x.id)};
+  const rl=document.getElementById('restoreL');if(rl)rl.onclick=async()=>{const x=L();x.status='open';delete x.officeAt;delete x.officeBy;delete x.cancelledAt;delete x.cancelledBy;delete x.prevStatus;await saveLetter(x,'שחזר/ה את המכתב');
+    for(const p of x.parts)await notify(p.user,`המכתב של ${x.patient} שוחזר ופתוח שוב`,x.id)};
   const sd=document.getElementById('sdue');if(sd)sd.onclick=async()=>{const v=document.getElementById('ldue').value;if(!v)return;const x=L();if(x.due===v)return;x.due=v;await saveLetter(x,`שינה/תה תאריך יעד ל-${fmtD(v)}`)};
   const cf=document.getElementById('cf');if(cf)cf.onsubmit=async e=>{e.preventDefault();const v=document.getElementById('ct').value.trim();if(!v)return;const x=L();x.comments=(x.comments||[]).concat([{by:meId,at:new Date().toISOString(),text:v}]);await saveLetter(x,null)};
 }
@@ -332,7 +351,7 @@ function renderDash(){
   <h3>ייצוא לאקסל</h3><div class="acts"><button class="btn q" id="xl1">רשימת מכתבים בתקופה</button><button class="btn q" id="xl2">סיכום לפי תחום ומטפל</button></div>
   <p class="note">התקופה קובעת את "נשלחו", "סומנו" והממוצעים. "פתוחים" ו"באיחור" הם המצב הנוכחי. הימים נספרים מפתיחת המכתב.</p>`;
   document.getElementById('df').onchange=e=>{dp.from=e.target.value||dp.from;renderDash()};document.getElementById('dt').onchange=e=>{dp.to=e.target.value||dp.to;renderDash()};
-  const ST={open:'בכתיבה',office:'במשרד',closed:'נשלח'};
+  const ST={open:'בכתיבה',office:'במשרד',closed:'נשלח',cancelled:'בוטל'};
   document.getElementById('xl1').onclick=()=>csv('letters-'+dp.from+'_'+dp.to+'.csv',[['מזהה מטופל','נמען','נפתח','פתח/ה','תאריך יעד','סטטוס','באיחור','נשלח','ימים עד שליחה','משתתפים','ממתינים']].concat(all.filter(l=>inP(l.createdAt)||inP(l.sentAt)||l.status!=='closed').map(l=>[l.patient,l.recipient,fmtD(l.createdAt.slice(0,10)),uname(l.createdBy),fmtD(l.due),ST[l.status],l.status==='open'&&daysTo(l.due)<0?'כן':'',l.sentAt?fmtD(l.sentAt.slice(0,10)):'',l.sentAt?Math.round(dd(l.createdAt,l.sentAt)):'',l.parts.map(p=>DISC[p.disc]+' - '+uname(p.user)).join('; '),l.parts.filter(p=>!p.done).map(p=>uname(p.user)).join('; ')])));
   document.getElementById('xl2').onclick=()=>csv('summary-'+dp.from+'_'+dp.to+'.csv',[['סוג','שם','תחום','ממתינים','באיחור','סומנו בתקופה','ימים עד בוצע','ימים עד שליחה']].concat(rows.map(r=>['תחום',DISC[r.d],DISC[r.d],r.pend,r.late,r.done,f(r.avgDone),f(r.avgSent)]),ppl.map(r=>['מטפל',r.x.name,DISC[r.x.disc],r.pend,r.late,r.done,f(r.avg),''])));
 }
@@ -346,9 +365,9 @@ function renderNotifs(){
 }
 
 function renderHistory(){
-  const q=hist.q.trim(),list=Object.values(letters).filter(l=>l.status==='closed'&&(!q||l.patient.includes(q))&&(!hist.from||l.sentAt.slice(0,10)>=hist.from)&&(!hist.to||l.sentAt.slice(0,10)<=hist.to)).sort((a,b)=>b.sentAt.localeCompare(a.sentAt));
+  const q=hist.q.trim(),E=l=>(l.sentAt||l.cancelledAt||'').slice(0,10),list=Object.values(letters).filter(l=>(l.status==='closed'||l.status==='cancelled')&&(!q||l.patient.includes(q))&&(!hist.from||E(l)>=hist.from)&&(!hist.to||E(l)<=hist.to)).sort((a,b)=>E(b).localeCompare(E(a)));
   app.innerHTML=header('היסטוריית מכתבים')+`<div class="grid2"><div><label for="hq">חיפוש מזהה מטופל</label><input id="hq" value="${esc(hist.q)}"></div><div class="grid2"><div><label for="hf">מתאריך</label><input id="hf" type="date" value="${esc(hist.from)}"></div><div><label for="ht">עד תאריך</label><input id="ht" type="date" value="${esc(hist.to)}"></div></div></div>
-  <h3>${list.length} מכתבים</h3><div id="hl">${list.map(letterRow).join('')||'<p class="empty">אין מכתבים סגורים שמתאימים לחיפוש.</p>'}</div>`;
+  <h3>${list.length} מכתבים</h3><div id="hl">${list.map(letterRow).join('')||'<p class="empty">אין מכתבים סגורים או מבוטלים שמתאימים לחיפוש.</p>'}</div>`;
   ['hq','hf','ht'].forEach(id=>document.getElementById(id).onchange=e=>{hist[{hq:'q',hf:'from',ht:'to'}[id]]=e.target.value;renderHistory()});
 }
 
@@ -410,7 +429,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.1955';
+const APP_VERSION='2026-11-28.2006';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.reload();b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
