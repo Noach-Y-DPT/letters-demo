@@ -314,7 +314,7 @@ function renderMeeting(){const m=meetings[curM];if(!m){view='meet';return render
 const canDr=u=>u&&u.role==='office';
 const drNew=()=>{const u=me(),t=(u&&u.seen||{}).drlist||'';return DRD().recommended.filter(p=>p.by!==meId&&p.at>t).length};
 const DRD=()=>drList||{date:'',scheduled:[],recommended:[]};
-async function saveDr(x,action){const d={type:'doctor',date:x.date||'',scheduled:x.scheduled||[],recommended:x.recommended||[],history:(x.history||[]).concat(action?[{at:new Date().toISOString(),by:meId,a:action}]:[]).slice(-200)};try{await db.doc('letters/drlist').set(d)}catch(e){msg='השמירה נכשלה, נסו שוב.';render()}}
+async function saveDr(x,action){const d={type:'doctor',seeded:true,date:x.date||'',scheduled:x.scheduled||[],recommended:x.recommended||[],history:(x.history||[]).concat(action?[{at:new Date().toISOString(),by:meId,a:action}]:[]).slice(-200)};try{await db.doc('letters/drlist').set(d)}catch(e){msg='השמירה נכשלה, נסו שוב.';render()}}
 function renderDoctor(){const u=me(),mgr=canDr(u),D=JSON.parse(JSON.stringify(DRD())),n=D.date?daysTo(D.date):null;
   const lastR=D.recommended.reduce((m,p)=>p.at>m?p.at:m,''),seenR=(u.seen||{}).drlist||'';if(lastR>seenR){db.doc('users/'+meId).update({seen:{...(u.seen||{}),drlist:lastR}}).catch(()=>{})}
   const nm=id=>esc(uname(id));
@@ -574,7 +574,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2118';
+const APP_VERSION='2026-11-28.2121';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
@@ -608,7 +608,12 @@ let lastMe=meId;
   try{if(!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.projectId)throw 0;firebase.initializeApp(FIREBASE_CONFIG);await firebase.auth().signInAnonymously();db=firebase.firestore()}catch(e){db=null}
   if(!db){clearTimeout(timer);loadErr='אין חיבור למסד הנתונים. בדקו את הגדרות Firebase.';return render()}
   try{const u=await db.collection('users').limit(1).get();if(u.empty)await seed()}catch(e){}
-  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);subNotifs()}};
+  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);subNotifs();if(!drList||!drList.seeded)seedDr()}};
+  // נתוני דוגמה לרשימה לרופא שיקום (רק אם עוד אין רשימה)
+  function seedDr(){const now=Date.now(),T=(dd,h)=>new Date(now+dd*864e5).toISOString().slice(0,10)+'T'+String(h).padStart(2,'0')+':00:00.000Z',off=Object.values(users).find(u=>u.role==='office')?.id||'u-alina';
+    const X=drList||{},S=[{name:'יעקב ד.',note:'מעקב אחרי ניתוח ברך, שאלה לגבי משככי כאבים',by:off,at:T(-3,9)},{name:'מרים ש.',note:'החמרה בספסטיות',by:off,at:T(-2,10),recBy:'u-shirel'},{name:'אבי ר.',by:off,at:T(-1,11)}],R=[{name:'רונית ג.',note:'ירידה בתפקוד בשבועיים האחרונים, לשקול בירור נוירולוגי',by:'u-ilana',at:T(-1,13)},{name:'דוד פ.',note:'כאבי כתף שלא משתפרים בטיפול, שאלה לגבי הזרקה',by:'u-gal',at:T(0,8)}];
+    const mg=(a,b)=>(a||[]).concat(b.filter(p=>!(a||[]).some(q=>q.name===p.name)));
+    db.doc('letters/drlist').set({type:'doctor',seeded:true,date:X.date||new Date(now+4*864e5).toISOString().slice(0,10),scheduled:mg(X.scheduled,S),recommended:mg(X.recommended,R),history:(X.history||[]).concat([{at:new Date().toISOString(),by:off,a:'נוספו נתוני דוגמה'}])}).catch(()=>{})}
   db.collection('users').onSnapshot(s=>{users={};s.docs.forEach(d=>users[d.id]={id:d.id,...d.data()});got.u=true;done();render()},e=>{loadErr='טעינת המשתמשים נכשלה.';render()});
   db.collection('letters').onSnapshot(s=>{letters={};meetings={};drList=null;drHist={};s.docs.forEach(d=>{const x=d.data();if(x.type==='drhist'){drHist[d.id]={id:d.id,...x,scheduled:x.scheduled||[]};return}if(x.type==='doctor'){drList={id:d.id,...x,scheduled:x.scheduled||[],recommended:x.recommended||[]};return}if(x.type==='meeting'){meetings[d.id]={id:d.id,...x,parts:x.parts||[],patients:x.patients||[]};return}letters[d.id]={id:d.id,...x,parts:x.parts||[]}});got.l=true;done();render()},e=>{loadErr='טעינת המכתבים נכשלה.';render()});
   setInterval(()=>{if(meId!==lastMe){lastMe=meId;if(ready)subNotifs()}},500);
