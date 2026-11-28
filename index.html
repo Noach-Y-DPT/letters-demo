@@ -186,8 +186,18 @@ function render(){
   if(!ready){app.innerHTML=`<h1>מכתבים משותפים</h1><p class="empty">${esc(loadErr||'טוען נתונים...')}</p>`;return}
   if(!me()){meId=null;return renderLogin()}
   const V={dash:renderDash,menu:renderMenu,new:renderNew,mine:renderMine,letter:renderLetter,history:renderHistory,settings:renderSettings,notifs:renderNotifs,meet:renderMeetList,newmeet:renderNewMeet,meeting:renderMeeting}[view]||renderMenu;
-  V();
+  V();syncHist();
 }
+// כפתור "חזור" של הטלפון: חוזר למסך הקודם, ובמסך הראשי שואל אם לצאת
+let histOk=true;try{if(!history.state||!history.state.app)history.replaceState({app:1,root:1},'')}catch(e){histOk=false}
+function syncHist(){if(!histOk||!meId)return;const h=history.state||{};if(h.app&&!h.root&&h.v===view&&h.c===(cur??null)&&h.m===(curM??null))return;try{history.pushState({app:1,v:view,c:cur??null,m:curM??null},'')}catch(e){}}
+window.addEventListener('popstate',async e=>{if(!histOk)return;const st=e.state||{};
+  const md=document.querySelector('.modal');if(md){md.dispatchEvent(new MouseEvent('click',{bubbles:true}));if(document.querySelector('.modal'))md.remove();try{history.pushState({app:1,v:view,c:cur??null,m:curM??null},'')}catch(x){}return}
+  if(!meId)return;
+  if(st.root||!st.app){if(view!=='menu'){view='menu';msg='';render();return}
+    const a=await ask('לצאת מהאפליקציה?',[['להישאר','stay'],['יציאה','exit','q']]);if(a==='exit'){histOk=false;history.back();return}
+    try{history.pushState({app:1,v:view,c:cur??null,m:curM??null},'')}catch(x){}return}
+  view=st.v||'menu';cur=st.c??null;curM=st.m??null;msg='';render();window.scrollTo(0,0)});
 const BRAND='<div class="brand"><div class="lockup"><img class="lg-l" src="logo.png" alt="אוניברסיטת אריאל בשומרון"><img class="lg-d" src="logo-dark.png" alt="אוניברסיטת אריאל בשומרון"><svg class="slash" viewBox="0 0 20 40" aria-hidden="true"><path d="M1 1 L19 39"/></svg><span class="unit">מרכז<br>השיקום</span></div></div>';
 function header(title){const u=me();return BRAND+`<div class="top"><div>${view!=='menu'?'<button class="link" data-go="menu">→ לתפריט</button>':''}<h2 style="margin:4px 0 0">${esc(title)}</h2></div><div class="who">${view!=='menu'?esc(u.name)+' · ':''}${esc(ROLE[u.role]||'')}${u.disc&&DISC[u.disc]&&u.role!=='office'&&u.role!=='director'?' '+esc(DISC[u.disc]):''}<br><button class="link" id="logout">יציאה</button></div></div>${msg?`<p class="err">${esc(msg)}</p>`:''}`}
 
@@ -512,7 +522,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2046';
+const APP_VERSION='2026-11-28.2053';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.reload();b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
