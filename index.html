@@ -118,6 +118,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .kpi b{display:block;font-family:Heebo,sans-serif;font-size:clamp(26px,6vw,34px);line-height:1.1}
 .kpi span{color:var(--mute);font-size:14px}
 .kpi.bad b{color:var(--late)}
+.ktag{display:inline-block;margin:4px 0 2px;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:700;color:var(--kc);background:color-mix(in srgb,var(--kc) 14%,transparent);border:1.5px solid color-mix(in srgb,var(--kc) 45%,transparent)}
 button.kpi{font:inherit;color:inherit;text-align:inherit;cursor:pointer;width:100%}
 button.kpi:hover{border-color:var(--teal,#00a0a0)}
 button.kpi.sel{border-color:var(--teal,#00a0a0);box-shadow:0 0 0 2px var(--teal,#00a0a0)}
@@ -162,6 +163,8 @@ const me=()=>users[meId];
 const isHead=u=>u&&(u.role==='head'||u.role==='director');
 const canManage=(u,disc)=>u&&(u.admin||(u.heads||[]).includes(disc));
 const KINDS=['סיכום הערכות','בקשה להמשך טיפול','מכתב ביניים','סיכום טיפול'];const KIND=l=>l.kind||l.recipient||'';
+const KCOL={'סיכום הערכות':'#2563eb','בקשה להמשך טיפול':'#00a0a0','מכתב ביניים':'#d97706','סיכום טיפול':'#7c3aed'};
+const ktag=l=>KIND(l)?`<span class="ktag" style="--kc:${KCOL[KIND(l)]||'#6b7280'}">${esc(KIND(l))}</span>`:'';
 const canUndoPart=(u,p)=>u&&(p.user===u.id||u.admin||(u.heads||[]).includes(p.disc));
 const canUndoOffice=(u,l)=>u&&(u.admin||l.parts.some(p=>(u.heads||[]).includes(p.disc)));
 const canCancel=(u,l)=>u&&(l.createdBy===u.id||canUndoOffice(u,l));
@@ -377,8 +380,8 @@ function renderMenu(){
 function progress(l){const d=l.parts.filter(p=>p.done).length,t=l.parts.length;return`<div class="prog"><i><b style="width:${t?Math.round(100*d/t):0}%"></b></i>${d} מתוך ${t} סימנו</div>`}
 function letterRow(l){
   return`<button class="row" data-open="${esc(l.id)}" style="${rowTone(l)}"><div class="l1"><span>${esc(l.patient)}${l.sample?' <small style="color:var(--mute);font-weight:400">(דוגמה)</small>':''}</span><span style="white-space:nowrap" class="${l.status==='open'&&daysTo(l.due)<0?'late':''}">${l.status==='open'?esc(dueLabel(l)):l.status==='office'?'במשרד':l.status==='cancelled'?'בוטל':'נשלח'}</span></div>
-  <div class="dots">${l.parts.map(p=>`<span class="dot ${p.done?'d':''}" style="--dc:${DCOL[p.disc]||'#6b7280'}">${p.done?'✓ ':''}${esc(DISC[p.disc])}${l.parts.filter(q=>q.disc===p.disc).length>1?' · '+esc(uname(p.user)):''}</span>`).join('')}</div>
-  ${progress(l)}<div class="l2"><span>נפתח ${esc(fmtD(l.createdAt.slice(0,10)))}</span><span>יעד ${esc(fmtD(l.due))}</span><span>${esc(KIND(l))}</span>${hasNew(l)?'<span class="new">● הערה חדשה</span>':''}</div></button>`;
+  <div>${ktag(l)}</div><div class="dots">${l.parts.map(p=>`<span class="dot ${p.done?'d':''}" style="--dc:${DCOL[p.disc]||'#6b7280'}">${p.done?'✓ ':''}${esc(DISC[p.disc])}${l.parts.filter(q=>q.disc===p.disc).length>1?' · '+esc(uname(p.user)):''}</span>`).join('')}</div>
+  ${progress(l)}<div class="l2"><span>נפתח ${esc(fmtD(l.createdAt.slice(0,10)))}</span><span>יעד ${esc(fmtD(l.due))}</span>${hasNew(l)?'<span class="new">● הערה חדשה</span>':''}</div></button>`;
 }
 let flt={q:'',d:''};
 const fit=l=>(!flt.q||l.patient.includes(flt.q.trim()))&&(!flt.d||KIND(l)===flt.d);
@@ -429,7 +432,7 @@ function renderLetter(){
   const seen={...(u.seen||{})};const lastC=(l.comments||[]).slice(-1)[0];
   if(lastC&&lastC.at>(seen[l.id]||'')){seen[l.id]=lastC.at;db.doc('users/'+meId).update({seen}).catch(()=>{})}
   const stepN=['כתיבה','כולם סיימו','נשלח למשרד','המכתב נשלח'];
-  app.innerHTML=header(l.patient)+`<div class="l2" style="color:var(--mute)">נפתח ע"י ${esc(uname(l.createdBy))} ב-${esc(fmtT(l.createdAt))} · ${esc(KIND(l))}${l.remind?` · תזכורת אחרי ${l.remind} ימים`:''}</div>
+  app.innerHTML=header(l.patient)+`<div style="margin-top:-6px">${ktag(l)}</div><div class="l2" style="color:var(--mute)">נפתח ע"י ${esc(uname(l.createdBy))} ב-${esc(fmtT(l.createdAt))}${l.remind?` · תזכורת אחרי ${l.remind} ימים`:''}</div>
   <div class="steps">${stepN.map((s,i)=>`<div class="step ${i<st||st===3?'done':i===st?'on':''}">${s}</div>`).join('')}</div>
   <div class="part"><div><b>תאריך יעד:</b> ${esc(fmtD(l.due))} ${l.status==='open'?'· '+esc(dueLabel(l)):''}</div>${head&&LIVE(l)?`<div class="acts"><input type="date" id="ldue" value="${esc(l.due)}" style="width:auto"><button class="btn q" id="sdue">עדכון</button></div>`:''}</div>
   ${LIVE(l)?`<div class="acts" style="margin-top:12px"><a class="btn wa" href="${esc(waLink(l))}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a></div>`:''}
@@ -585,7 +588,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2204';
+const APP_VERSION='2026-11-28.2213';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
