@@ -311,7 +311,7 @@ function renderMeeting(){const m=meetings[curM];if(!m){view='meet';return render
 }
 
 // ---- רשימה לרופא שיקום (מסמך יחיד letters/drlist, type:'doctor') ----
-const canDr=u=>u&&u.role==='office';
+const canDr=u=>u&&(u.role==='office'||u.admin);
 const drNew=()=>{const u=me(),t=(u&&u.seen||{}).drlist||'';return DRD().recommended.filter(p=>p.by!==meId&&p.at>t).length};
 const DRD=()=>drList||{date:'',scheduled:[],recommended:[]};
 async function saveDr(x,action){const d={type:'doctor',seeded:true,date:x.date||'',scheduled:x.scheduled||[],recommended:x.recommended||[],history:(x.history||[]).concat(action?[{at:new Date().toISOString(),by:meId,a:action}]:[]).slice(-200)};try{await db.doc('letters/drlist').set(d)}catch(e){msg='השמירה נכשלה, נסו שוב.';render()}}
@@ -574,7 +574,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2121';
+const APP_VERSION='2026-11-28.2130';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
