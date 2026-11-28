@@ -189,11 +189,11 @@ function renderMine(){
 }
 
 function renderNew(){
-  const staffOf=d=>Object.values(users).filter(u=>u.active!==false&&u.disc===d&&u.role!=='office'&&(u.role!=='director'||d==='mgmt'));
+  const staffOf=d=>Object.values(users).filter(u=>u.active!==false&&u.disc===d&&u.role!=='office'&&u.role!=='director');
   app.innerHTML=header('פתיחת מכתב חדש')+`<form id="nf">
   <label for="np">מזהה מטופל</label><input id="np" maxlength="20" placeholder="שם פרטי ואות משפחה, למשל: דנה ל.">
   <label for="nr">נמען</label><select id="nr"><option>קופה</option><option>מטופל</option><option>מטופל וקופה</option></select>
-  <label>משתתפים במכתב (אפשר לבחור כמה מכל תחום)</label><div id="nd">${WRITING.concat(['mgmt']).map(d=>{const s=staffOf(d);if(!s.length)return'';return`<div class="part" style="display:block"><b>${esc(DISC[d])}</b><div class="chk" style="margin-top:6px">${s.map(u=>`<label><input type="checkbox" data-pu="${esc(u.id)}" data-pd="${d}"> ${esc(u.name)}</label>`).join('')}</div></div>`}).join('')}</div>
+  <label>משתתפים במכתב (אפשר לבחור כמה מכל תחום)</label><div id="nd">${WRITING.map(d=>{const s=staffOf(d);if(!s.length)return'';return`<div class="part" style="display:block"><b>${esc(DISC[d])}</b><div class="chk" style="margin-top:6px">${s.map(u=>`<label><input type="checkbox" data-pu="${esc(u.id)}" data-pd="${d}"> ${esc(u.name)}</label>`).join('')}</div></div>`}).join('')}</div>
   <div class="grid2"><div><label for="ndue">תאריך יעד</label><input id="ndue" type="date" value="${addDays(today(),7)}"></div>
   <div><label for="nrem">תזכורת למי שלא סימן</label><select id="nrem"><option value="">ללא תזכורת</option>${[2,3,5,7].map(n=>`<option value="${n}">אחרי ${n} ימים</option>`).join('')}</select></div></div>
   <label for="nc">המלצות והערות כלליות</label><textarea id="nc" rows="3" placeholder="למשל: המלצה להמשך סדרה ואשפוז יום שיקומי"></textarea>
