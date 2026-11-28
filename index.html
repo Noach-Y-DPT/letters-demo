@@ -311,7 +311,13 @@ function renderMeeting(){const m=meetings[curM];if(!m){view='meet';return render
 }
 
 // ---- רשימה לרופא שיקום (מסמך יחיד letters/drlist, type:'doctor') ----
-let drSeen0=null;
+let drSeen0=null,drQ='';
+function drResults(q){q=q.trim();if(!q)return'';const D=DRD(),out=[],m=n=>n.includes(q);
+  D.scheduled.filter(p=>m(p.name)).forEach(p=>out.push({k:D.date||'9999',name:p.name,t:`משובץ למפגש הקרוב${D.date?' ('+fmtD(D.date)+')':''}`,note:p.note,c:'var(--lead)'}));
+  D.recommended.filter(p=>m(p.name)).forEach(p=>out.push({k:'9999z',name:p.name,t:'ברשימת המומלצים, הומלץ ע"י '+uname(p.by),note:p.note,c:'var(--warn)'}));
+  Object.values(drHist).forEach(h=>h.scheduled.filter(p=>m(p.name)).forEach(p=>out.push({k:h.date||h.closedAt.slice(0,10),name:p.name,t:'נבדק/ה במפגש '+fmtD(h.date||h.closedAt.slice(0,10)),note:p.note,c:'var(--ok)'})));
+  out.sort((a,b)=>b.k.localeCompare(a.k));
+  return`<h3>תוצאות עבור "${esc(q)}" (${out.length})</h3>`+(out.map(o=>`<div class="part" style="display:block"><b>${esc(o.name)}</b> · <span style="color:${o.c};font-weight:700">${esc(o.t)}</span>${o.note?`<div class="s">${esc(o.note)}</div>`:''}</div>`).join('')||'<p class="empty">לא נמצאו מפגשים למטופל הזה.</p>')}
 const canDr=u=>u&&(u.role==='office'||u.admin);
 const drNew=()=>{const u=me(),t=(u&&u.seen||{}).drlist||'';return DRD().recommended.filter(p=>p.by!==meId&&p.at>t).length};
 const DRD=()=>drList||{date:'',scheduled:[],recommended:[]};
@@ -321,6 +327,7 @@ function renderDoctor(){const u=me(),mgr=canDr(u),D=JSON.parse(JSON.stringify(DR
   const nm=id=>esc(uname(id));
   app.innerHTML=header('רשימה לרופא שיקום')+`
   <div class="part"><div><b>המפגש הקרוב:</b> ${D.date?esc(fmtD(D.date))+(n===0?' (היום)':n===1?' (מחר)':n>1?` (בעוד ${n} ימים)`:' (עבר)'):'טרם נקבע'}</div>${mgr?`<div class="acts"><input type="date" id="drd" value="${esc(D.date)}" style="width:auto"><button class="btn q" id="drds">עדכון</button></div>`:''}</div>
+  <label for="drq">חיפוש מטופל בכל המפגשים</label><input id="drq" value="${esc(drQ)}" placeholder="שם פרטי ואות משפחה"><div id="drres">${drResults(drQ)}</div>
   <h3>משובצים למפגש (${D.scheduled.length})</h3>
   ${D.scheduled.map((p,i)=>`<div class="part"><div><b>${esc(p.name)}</b><div class="s">${p.note?esc(p.note)+' · ':''}שובץ ע"י ${nm(p.by)}</div></div>${mgr?`<div class="acts"><button class="btn q" data-drs-del="${i}">הסרה</button></div>`:''}</div>`).join('')||'<p class="empty">אין מטופלים משובצים עדיין.</p>'}
   ${mgr?`<form id="drsf" style="display:flex;gap:8px;margin-top:8px"><input id="drsn" maxlength="20" placeholder="שיבוץ מטופל (שם פרטי ואות משפחה)"><button class="btn q" type="submit">שיבוץ</button></form>`:''}
@@ -334,6 +341,7 @@ function renderDoctor(){const u=me(),mgr=canDr(u),D=JSON.parse(JSON.stringify(DR
   ${(()=>{const H=Object.values(drHist).sort((a,b)=>(b.closedAt||'').localeCompare(a.closedAt||''));return H.length?`<h3>רשימות קודמות</h3>${H.map(h=>`<details class="part" style="display:block"><summary style="cursor:pointer"><b>מפגש ${esc(h.date?fmtD(h.date):fmtD(h.closedAt.slice(0,10)))}</b> · ${h.scheduled.length} מטופלים</summary>${h.scheduled.map(p=>`<div class="s" style="margin-top:6px"><b>${esc(p.name)}</b>${p.note?' · '+esc(p.note):''}</div>`).join('')}<div class="s" style="color:var(--mute);margin-top:6px">נסגרה ע"י ${esc(uname(h.closedBy))} ב-${esc(fmtT(h.closedAt))}</div></details>`).join('')}`:''})()}
   <p class="note">רק שם פרטי ואות ראשונה של שם המשפחה. בלי פרטים רפואיים מזהים.</p>`;
   const $=id=>document.getElementById(id),bad=v=>/\d{5,}/.test(v);
+  $('drq').oninput=e=>{drQ=e.target.value;$('drres').innerHTML=drResults(drQ)};
   const docs=()=>Object.values(users).filter(x=>x.active!==false&&x.role==='office').map(x=>x.id);
   if($('drds'))$('drds').onclick=async()=>{const v=$('drd').value;if(v===D.date)return;D.date=v;await saveDr(D,v?'קבע/ה מפגש ל-'+fmtD(v):'הסיר/ה את תאריך המפגש')};
   if($('drsf'))$('drsf').onsubmit=async e=>{e.preventDefault();const v=$('drsn').value.trim();if(!v)return;if(bad(v)){msg='רשמו רק שם פרטי ואות משפחה.';return render()}if(D.scheduled.some(p=>p.name===v)){msg='המטופל כבר משובץ.';return render()}
@@ -575,7 +583,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2135';
+const APP_VERSION='2026-11-28.2138';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
