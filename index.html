@@ -78,6 +78,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .modal p{font-size:19px;font-weight:700;margin:0 0 16px}
 .editrow td{background:var(--card)}
 .plist{max-height:50vh;overflow:auto}
+input.short{border-color:var(--late);background:color-mix(in srgb,var(--late) 12%,var(--bg))}
 .toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;max-width:480px;margin:0 auto;z-index:8;direction:rtl;text-align:right;border:0;border-radius:14px;padding:14px 16px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 @media(max-width:600px){.grid2{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -145,11 +146,12 @@ function renderLogin(){
     ${tabs.map((c,i)=>`<g><rect x="${222+i*44}" y="${2+(i%2)*6}" width="36" height="34" rx="8" fill="${c}"/>${i<4?`<path d="M${231+i*44} ${19+(i%2)*6} l6 6 l11 -12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:''}</g>`).join('')}
   </svg>
   <div><h1>מכתבים משותפים</h1><p style="color:var(--mute);margin:6px 0 0">מרכז השיקום · מעקב אחרי כתיבת מכתבי הערכה וסיכום</p></div>
-  <form id="lf"><label for="lu">שם</label><input id="lu" autocomplete="username" placeholder="השם שלך כפי שנרשם">
-  <label for="lp">מספר טלפון</label><input id="lp" inputmode="tel" autocomplete="tel" placeholder="050-0000000">
+  <form id="lf"><label for="lu">שם פרטי</label><input id="lu" autocomplete="given-name" placeholder="השם הפרטי שלך">
+  <label for="lp">מספר טלפון</label><input id="lp" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="050-0000000">
   <div class="err" id="lerr">${esc(msg)}</div><button class="btn" style="width:100%;margin-top:14px" type="submit">כניסה</button></form>
   ${list.length?'':'<p class="empty">עדיין אין משתמשים ברשימה.</p>'}
   <p class="note">גרסת הדגמה. הכניסה בשם וטלפון אינה אבטחה אמיתית, ואין להזין כאן מידע רפואי.</p></div>`;
+  const lp=document.getElementById('lp');lp.oninput=()=>{const d=digits(lp.value).slice(0,10);lp.value=d.length>3?d.slice(0,3)+'-'+d.slice(3):d;lp.classList.toggle('short',d.length>0&&d.length<10)};
   document.getElementById('lf').onsubmit=e=>{e.preventDefault();const nm=document.getElementById('lu').value.trim().replace(/\s+/g,' '),ph=digits(document.getElementById('lp').value),u=list.find(x=>x.name.trim()===nm&&digits(x.phone)===ph),id=u?.id;
     if(!u||!ph){document.getElementById('lerr').textContent='השם והטלפון לא תואמים לרשימה.';return}
     meId=id;store.set('letters_me',id);lastAct=0;touch();view='menu';msg='';render()};
