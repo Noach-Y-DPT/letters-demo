@@ -209,12 +209,15 @@ function renderNew(){
     const l={patient,recipient:document.getElementById('nr').value,createdBy:meId,createdAt:now,due:document.getElementById('ndue').value||addDays(today(),7),remind:rem?+rem:null,parts,status:'open',comments:c?[{by:meId,at:now,text:c}]:[],history:[{at:now,by:meId,a:'פתח/ה את המכתב'}]};
     e.submitter&&(e.submitter.disabled=true);
     try{const ref=await db.collection('letters').add(l);for(const p of parts)await notify(p.user,`שובצת למכתב של ${patient} (${DISC[p.disc]}), יעד ${fmtD(l.due)}`,ref.id);cur=ref.id;view='letter';msg=''}catch(x){err.textContent='השמירה נכשלה, נסו שוב.';e.submitter&&(e.submitter.disabled=false);return}
-    render()};
+    render();waPrompt(l)};
 }
 
 function waLink(l){const url=location.href.split('#')[0].split('?')[0];
   const t=`נפתח מכתב משותף: ${l.patient}\nנמען: ${l.recipient}\nמשתתפים: ${l.parts.map(p=>DISC[p.disc]+' ('+uname(p.user)+')').join(', ')}\nתאריך יעד: ${fmtD(l.due)}\nלסימון באפליקציה: ${url}`;
   return 'https://wa.me/?text='+encodeURIComponent(t)}
+function waPrompt(l){document.querySelectorAll('.modal').forEach(x=>x.remove());const m=document.createElement('div');m.className='modal';
+  m.innerHTML='<div><p>המכתב נפתח. לשלוח הודעה בוואטסאפ?</p><div class="acts"><a class="btn wa" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="btn q">לא עכשיו</button></div></div>';
+  const a=m.querySelector('a');a.href=waLink(l);a.onclick=()=>setTimeout(()=>m.remove(),0);m.querySelector('button').onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};document.body.appendChild(m)}
 function renderLetter(){
   const l=letters[cur];if(!l){view='mine';return render()}
   const u=me(),head=isHead(u),st=stage(l),amPart=l.parts.some(p=>p.user===meId);
