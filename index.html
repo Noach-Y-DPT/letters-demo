@@ -77,6 +77,8 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .modal>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;max-width:420px;width:100%;direction:rtl;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .modal p{font-size:19px;font-weight:700;margin:0 0 16px}
 .editrow td{background:var(--card)}
+.plist{max-height:50vh;overflow:auto}
+.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:16px;right:16px;max-width:480px;margin:0 auto;z-index:8;direction:rtl;text-align:right;border:0;border-radius:14px;padding:14px 16px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 @media(max-width:600px){.grid2{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 
@@ -314,7 +316,19 @@ async function seed(){
 }
 
 let unN=null,got={u:false,l:false};
-function subNotifs(){if(unN)unN();notifs={};if(!meId)return;unN=db.collection('notifs').where('to','==',meId).onSnapshot(s=>{notifs={};s.docs.forEach(d=>notifs[d.id]={id:d.id,...d.data()});if(ready)render()},()=>{})}
+let popShown=false,knownN=null;
+function popup(){const un=Object.values(notifs).filter(n=>!n.read).sort((a,b)=>b.at.localeCompare(a.at)),rem=reminders();if(!un.length&&!rem.length)return;
+  const m=document.createElement('div');m.className='modal';m.innerHTML='<div><p></p><div class="plist"></div><div class="acts" style="margin-top:16px"></div></div>';
+  m.querySelector("p").textContent=un.length+rem.length===1?"יש לך התראה חדשה":`יש לך ${un.length+rem.length} התראות חדשות`;
+  const pl=m.querySelector('.plist');rem.forEach(l=>{const d=document.createElement('div');d.className='notif u';d.textContent=`תזכורת: עוד לא סימנת "בוצע" במכתב של ${l.patient}`;pl.appendChild(d)});
+  un.slice(0,5).forEach(n=>{const d=document.createElement('div');d.className='notif u';d.textContent=n.text;const sm=document.createElement('small');sm.textContent=fmtT(n.at);d.appendChild(sm);pl.appendChild(d)});
+  if(un.length>5){const d=document.createElement('div');d.className='notif';d.textContent=`ועוד ${un.length-5}...`;pl.appendChild(d)}
+  [['לכל ההתראות','',()=>{view='notifs';msg='';render()}],['סגירה','q',()=>{}]].forEach(([t,c,f])=>{const b=document.createElement('button');b.className='btn '+c;b.textContent=t;b.onclick=()=>{m.remove();f()};m.querySelector('.acts').appendChild(b)});
+  m.onclick=e=>{if(e.target===m)m.remove()};document.querySelectorAll('.modal').forEach(x=>x.remove());document.body.appendChild(m)}
+function toast(text){const t=document.createElement('button');t.className='toast';t.textContent='התראה חדשה: '+text;t.onclick=()=>{t.remove();view='notifs';msg='';render()};document.body.appendChild(t);setTimeout(()=>t.remove(),8000)}
+function subNotifs(){if(unN)unN();notifs={};popShown=false;knownN=null;if(!meId)return;unN=db.collection('notifs').where('to','==',meId).onSnapshot(s=>{notifs={};s.docs.forEach(d=>notifs[d.id]={id:d.id,...d.data()});
+  if(knownN){Object.values(notifs).filter(n=>!n.read&&!knownN.has(n.id)).forEach(n=>toast(n.text))}knownN=new Set(Object.keys(notifs));
+  if(ready)render();if(!popShown&&ready&&me()){popShown=true;popup()}},()=>{})}
 let lastMe=meId;
 (async()=>{
   const timer=setTimeout(()=>{if(!ready){loadErr='אי אפשר להגיע לנתונים כרגע. נסו לרענן בעוד רגע.';render()}},10000);
