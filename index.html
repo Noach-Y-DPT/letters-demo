@@ -381,9 +381,9 @@ function letterRow(l){
   ${progress(l)}<div class="l2"><span>נפתח ${esc(fmtD(l.createdAt.slice(0,10)))}</span><span>יעד ${esc(fmtD(l.due))}</span><span>${esc(KIND(l))}</span>${hasNew(l)?'<span class="new">● הערה חדשה</span>':''}</div></button>`;
 }
 let flt={q:'',d:''};
-const fit=l=>(!flt.q||l.patient.includes(flt.q.trim()))&&(!flt.d||l.parts.some(p=>p.disc===flt.d));
+const fit=l=>(!flt.q||l.patient.includes(flt.q.trim()))&&(!flt.d||KIND(l)===flt.d);
 function renderMine(){
-  app.innerHTML=header('מכתבים פתוחים שלי')+`<div class="filters"><div><label for="fq">חיפוש מטופל</label><input id="fq" value="${esc(flt.q)}" placeholder="שם פרטי או אות"></div><div><label for="fd">תחום</label><select id="fd"><option value="">כל התחומים</option>${WRITING.map(d=>`<option value="${d}" ${flt.d===d?'selected':''}>${esc(DISC[d])}</option>`).join('')}</select></div></div><div id="ml"></div>`;
+  app.innerHTML=header('מכתבים פתוחים שלי')+`<div class="filters"><div><label for="fq">חיפוש מטופל</label><input id="fq" value="${esc(flt.q)}" placeholder="שם פרטי או אות"></div><div><label for="fd">סוג מכתב</label><select id="fd"><option value="">כל הסוגים</option>${KINDS.map(d=>`<option value="${d}" ${flt.d===d?'selected':''}>${esc(d)}</option>`).join('')}</select></div></div><div id="ml"></div>`;
   document.getElementById('fq').oninput=e=>{flt.q=e.target.value;mineList()};document.getElementById('fd').onchange=e=>{flt.d=e.target.value;mineList()};mineList()}
 function mineList(){
   const m=myOpen(),office=me().role==='office',by=a=>a.filter(fit).sort((x,y)=>x.due.localeCompare(y.due));
@@ -585,7 +585,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2203';
+const APP_VERSION='2026-11-28.2204';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
