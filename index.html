@@ -147,12 +147,12 @@ function renderLogin(){
   <div><h1>מכתבים משותפים</h1><p style="color:var(--mute);margin:6px 0 0">מרכז השיקום · מעקב אחרי כתיבת מכתבי הערכה וסיכום</p></div>
   <form id="lf"><label for="lu">שם</label><input id="lu" autocomplete="username" placeholder="השם שלך כפי שנרשם">
   <label for="lp">מספר טלפון</label><input id="lp" inputmode="tel" autocomplete="tel" placeholder="050-0000000">
-  <div class="err" id="lerr"></div><button class="btn" style="width:100%;margin-top:14px" type="submit">כניסה</button></form>
+  <div class="err" id="lerr">${esc(msg)}</div><button class="btn" style="width:100%;margin-top:14px" type="submit">כניסה</button></form>
   ${list.length?'':'<p class="empty">עדיין אין משתמשים ברשימה.</p>'}
   <p class="note">גרסת הדגמה. הכניסה בשם וטלפון אינה אבטחה אמיתית, ואין להזין כאן מידע רפואי.</p></div>`;
   document.getElementById('lf').onsubmit=e=>{e.preventDefault();const nm=document.getElementById('lu').value.trim().replace(/\s+/g,' '),ph=digits(document.getElementById('lp').value),u=list.find(x=>x.name.trim()===nm&&digits(x.phone)===ph),id=u?.id;
     if(!u||!ph){document.getElementById('lerr').textContent='השם והטלפון לא תואמים לרשימה.';return}
-    meId=id;store.set('letters_me',id);view='menu';msg='';render()};
+    meId=id;store.set('letters_me',id);lastAct=0;touch();view='menu';msg='';render()};
 }
 
 function myOpen(){const u=me();const open=Object.values(letters).filter(l=>l.status!=='closed');
@@ -316,6 +316,13 @@ async function seed(){
 }
 
 let unN=null,got={u:false,l:false};
+const IDLE_MS=5*60*1000; // יציאה אוטומטית אחרי 5 דקות ללא שימוש
+let lastAct=+(store.get('letters_last')||0);
+function touch(){const n=Date.now();if(n-lastAct>15000){lastAct=n;store.set('letters_last',String(n))}}
+function idleCheck(){if(meId&&lastAct&&Date.now()-lastAct>IDLE_MS){meId=null;store.set('letters_me',null);view='menu';msg='התנתקת אוטומטית אחרי 5 דקות ללא שימוש.';document.querySelectorAll('.modal,.toast').forEach(x=>x.remove());render()}}
+if(meId&&(!lastAct||Date.now()-lastAct>IDLE_MS)){meId=null;store.set('letters_me',null)}
+['click','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,touch,{passive:true}));
+setInterval(idleCheck,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});
 let popShown=false,knownN=null;
 function popup(){const un=Object.values(notifs).filter(n=>!n.read).sort((a,b)=>b.at.localeCompare(a.at)),rem=reminders();if(!un.length&&!rem.length)return;
   const m=document.createElement('div');m.className='modal';m.innerHTML='<div><p></p><div class="plist"></div><div class="acts" style="margin-top:16px"></div></div>';
