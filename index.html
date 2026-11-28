@@ -103,6 +103,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .modal{position:fixed;inset:0;background:rgba(10,14,22,.5);display:grid;place-items:center;padding:16px;z-index:9}
 .modal>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;max-width:420px;width:100%;direction:rtl;box-shadow:0 10px 40px rgba(0,0,0,.25)}
 .modal p{font-size:19px;font-weight:700;margin:0 0 16px}
+.modal.ctr>div{text-align:center;max-width:340px}.modal.ctr .acts{justify-content:center;flex-wrap:nowrap}.modal.ctr .acts .btn{flex:1 1 0;min-width:0}
 .editrow td{background:var(--card)}
 .plist{max-height:50vh;overflow:auto}
 .prog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:2px}
@@ -167,7 +168,7 @@ const staffOf=d=>Object.values(users).filter(u=>u.active!==false&&u.disc===d&&u.
 const LIVE=l=>l.status==='open'||l.status==='office';
 const canEditUsers=u=>u&&(u.id==='u-yochai'||u.editUsers===true);
 let editId=null;
-function ask(text,buttons){return new Promise(res=>{const m=document.createElement('div');m.className='modal';m.innerHTML='<div><p></p><div class="acts"></div></div>';m.querySelector('p').textContent=text;
+function ask(text,buttons,kind){return new Promise(res=>{const m=document.createElement('div');m.className='modal'+(kind?' ctr':'');if(kind)m.dataset.exit=1;m.innerHTML='<div><p></p><div class="acts"></div></div>';m.querySelector('p').textContent=text;
   buttons.forEach(([label,val,cls])=>{const b=document.createElement('button');b.className='btn '+(cls||'');b.textContent=label;b.onclick=()=>{m.remove();res(val)};m.querySelector('.acts').appendChild(b)});
   m.onclick=e=>{if(e.target===m){m.remove();res(null)}};document.body.appendChild(m)})}
 const uname=id=>users[id]?.name||'—';
@@ -188,16 +189,21 @@ function render(){
   const V={dash:renderDash,menu:renderMenu,new:renderNew,mine:renderMine,letter:renderLetter,history:renderHistory,settings:renderSettings,notifs:renderNotifs,meet:renderMeetList,newmeet:renderNewMeet,meeting:renderMeeting}[view]||renderMenu;
   V();syncHist();
 }
-// כפתור "חזור" של הטלפון: חוזר למסך הקודם, ובמסך הראשי שואל אם לצאת
-let histOk=true;try{if(!history.state||!history.state.app)history.replaceState({app:1,root:1},'')}catch(e){histOk=false}
-function syncHist(){if(!histOk||!meId)return;const h=history.state||{};if(h.app&&!h.root&&h.v===view&&h.c===(cur??null)&&h.m===(curM??null))return;try{history.pushState({app:1,v:view,c:cur??null,m:curM??null},'')}catch(e){}}
-window.addEventListener('popstate',async e=>{if(!histOk)return;const st=e.state||{};
-  const md=document.querySelector('.modal');if(md){md.dispatchEvent(new MouseEvent('click',{bubbles:true}));if(document.querySelector('.modal'))md.remove();try{history.pushState({app:1,v:view,c:cur??null,m:curM??null},'')}catch(x){}return}
+// כפתור "חזור" של הטלפון: שתי רשומות בלבד בהיסטוריה (בסיס + שומר). הניווט בתוך האפליקציה נשמר במחסנית פנימית.
+let histOk=true,navStack=[],lastNav=null,navBack=false,armed=false;
+try{history.replaceState({app:1,root:1},'')}catch(e){histOk=false}
+function arm(){if(!histOk||armed||!meId)return;try{history.pushState({app:1,guard:1},'');armed=true}catch(e){}}
+function syncHist(){if(!meId){navStack=[];lastNav=null;return}const k=JSON.stringify([view,cur??null,curM??null]);
+  if(lastNav&&lastNav!==k&&!navBack){navStack.push(lastNav);if(navStack.length>50)navStack.shift()}navBack=false;lastNav=k;arm()}
+['click','keydown','touchend'].forEach(t=>document.addEventListener(t,()=>arm(),true));
+window.addEventListener('popstate',async e=>{if(!histOk)return;armed=!!(e.state&&e.state.guard);if(armed)return;
+  const md=document.querySelector('.modal');if(md&&!md.dataset.exit){md.dispatchEvent(new MouseEvent('click',{bubbles:true}));if(document.querySelector('.modal'))md.remove();arm();return}
+  if(md)return;
   if(!meId)return;
-  if(st.root||!st.app){if(view!=='menu'){view='menu';msg='';render();return}
-    const a=await ask('לצאת מהאפליקציה?',[['להישאר','stay'],['יציאה','exit','q']]);if(a==='exit'){histOk=false;history.back();return}
-    try{history.pushState({app:1,v:view,c:cur??null,m:curM??null},'')}catch(x){}return}
-  view=st.v||'menu';cur=st.c??null;curM=st.m??null;msg='';render();window.scrollTo(0,0)});
+  if(navStack.length||view!=='menu'){const p=navStack.length?JSON.parse(navStack.pop()):['menu',null,null];navBack=true;[view,cur,curM]=[p[0],p[1],p[2]];msg='';render();window.scrollTo(0,0);return}
+  const a=await ask('לצאת מהאפליקציה?',[['להישאר','stay'],['יציאה','exit','q']],'exit');
+  if(a==='exit'){histOk=false;try{window.close()}catch(x){}setTimeout(()=>{history.back();setTimeout(()=>{histOk=true;const t=document.createElement('div');t.className='toast';t.style.textAlign='center';t.textContent='לחצו שוב על "חזור" כדי לצאת';document.body.appendChild(t);setTimeout(()=>t.remove(),2500)},300)},150);return}
+  arm()});
 const BRAND='<div class="brand"><div class="lockup"><img class="lg-l" src="logo.png" alt="אוניברסיטת אריאל בשומרון"><img class="lg-d" src="logo-dark.png" alt="אוניברסיטת אריאל בשומרון"><svg class="slash" viewBox="0 0 20 40" aria-hidden="true"><path d="M1 1 L19 39"/></svg><span class="unit">מרכז<br>השיקום</span></div></div>';
 function header(title){const u=me();return BRAND+`<div class="top"><div>${view!=='menu'?'<button class="link" data-go="menu">→ לתפריט</button>':''}<h2 style="margin:4px 0 0">${esc(title)}</h2></div><div class="who">${view!=='menu'?esc(u.name)+' · ':''}${esc(ROLE[u.role]||'')}${u.disc&&DISC[u.disc]&&u.role!=='office'&&u.role!=='director'?' '+esc(DISC[u.disc]):''}<br><button class="link" id="logout">יציאה</button></div></div>${msg?`<p class="err">${esc(msg)}</p>`:''}`}
 
@@ -522,7 +528,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2053';
+const APP_VERSION='2026-11-28.2058';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.reload();b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
