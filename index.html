@@ -46,13 +46,18 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .who{color:var(--mute);font-size:15px}
 .link{background:none;border:0;color:var(--lead);font-weight:600;padding:6px 0}
 .login{display:grid;gap:18px;padding-top:12px}
-.login .brand img{height:clamp(96px,26vw,140px)}
-.brand{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0 14px}.brand img{height:54px;width:auto}
-.brand span{font-weight:800;font-size:17px;color:var(--teal)}
-.login .brand span{font-size:clamp(26px,7vw,34px);color:var(--ink)}
-.tagline{text-align:center;color:var(--mute);font-size:18px;margin:-10px auto 4px;max-width:30ch}
-:root[data-theme=dark] .brand img{filter:brightness(0) invert(1)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .brand img{filter:brightness(0) invert(1)}}
+.brand{display:flex;justify-content:center;padding:4px 0 14px}
+.lockup{display:flex;align-items:flex-end;gap:12px;direction:rtl}
+.lockup img{height:54px;width:auto}
+.lg-d{display:none}
+:root[data-theme=dark] .lg-l{display:none}:root[data-theme=dark] .lg-d{display:block}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lg-l{display:none}:root:not([data-theme=light]) .lg-d{display:block}}
+.slash{width:13px;height:26px;margin-bottom:3px;fill:none;stroke:var(--ink);stroke-width:2.2}
+.unit{font-size:14px;line-height:1.15;font-weight:400;color:var(--ink);margin-bottom:1px;white-space:nowrap}
+.login .lockup{gap:16px}.login .lockup img{height:clamp(92px,24vw,124px)}
+.login .slash{width:26px;height:52px;margin-bottom:6px;stroke-width:2}
+.login .unit{font-size:clamp(22px,6vw,28px);margin-bottom:2px}
+.tagline{text-align:center;color:var(--mute);font-size:18px;margin:0 auto 4px;max-width:30ch}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;text-align:center;border:0;background:var(--card);border-radius:18px;padding:18px 10px 14px;box-shadow:var(--shadow);min-height:150px;position:relative;font-size:18px;font-weight:700;color:var(--ink)}
@@ -176,7 +181,7 @@ function render(){
   const V={dash:renderDash,menu:renderMenu,new:renderNew,mine:renderMine,letter:renderLetter,history:renderHistory,settings:renderSettings,notifs:renderNotifs}[view]||renderMenu;
   V();
 }
-const BRAND='<div class="brand"><img src="logo.png" alt="אוניברסיטת אריאל בשומרון"><span>מרכז השיקום</span></div>';
+const BRAND='<div class="brand"><div class="lockup"><img class="lg-l" src="logo.png" alt="אוניברסיטת אריאל בשומרון"><img class="lg-d" src="logo-dark.png" alt="אוניברסיטת אריאל בשומרון"><svg class="slash" viewBox="0 0 20 40" aria-hidden="true"><path d="M1 1 L19 39"/></svg><span class="unit">מרכז<br>השיקום</span></div></div>';
 function header(title){const u=me();return BRAND+`<div class="top"><div>${view!=='menu'?'<button class="link" data-go="menu">→ לתפריט</button>':''}<h2 style="margin:4px 0 0">${esc(title)}</h2></div><div class="who">${esc(u.name)} · ${esc(ROLE[u.role]||'')}${u.disc&&DISC[u.disc]&&u.role!=='office'&&u.role!=='director'?' · '+esc(DISC[u.disc]):''}<br><button class="link" id="logout">יציאה</button></div></div>${msg?`<p class="err">${esc(msg)}</p>`:''}`}
 
 function renderLogin(){
@@ -403,7 +408,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.1808';
+const APP_VERSION='2026-11-28.1812';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.reload();b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
