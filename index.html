@@ -242,7 +242,7 @@ function renderNew(){
   app.innerHTML=header('פתיחת מכתב חדש')+`<form id="nf">
   <label for="np">מזהה מטופל</label><input id="np" maxlength="20" placeholder="שם פרטי ואות משפחה, למשל: דנה ל.">
   <label for="nr">נמען</label><select id="nr"><option>קופה</option><option>מטופל</option><option>מטופל וקופה</option></select>
-  <label>משתתפים במכתב (אפשר לבחור כמה מכל תחום)</label><div id="nd">${WRITING.map(d=>{const s=staffOf(d);if(!s.length)return'';return`<div class="part" style="display:block"><b>${esc(DISC[d])}</b><div class="chk" style="margin-top:6px">${s.map(u=>`<label><input type="checkbox" data-pu="${esc(u.id)}" data-pd="${d}"> ${esc(u.name)}</label>`).join('')}</div></div>`}).join('')}</div>
+  <label>משתתפים במכתב (אפשר לבחור כמה מכל תחום)</label><div id="nd">${WRITING.map(d=>{const s=staffOf(d);if(!s.length)return'';return`<div class="part" style="display:block"><b>${esc(DISC[d])}</b><div class="chk" style="margin-top:6px">${s.map(x=>{const auto=x.id===meId&&me().role==='staff';return`<label><input type="checkbox" data-pu="${esc(x.id)}" data-pd="${d}" ${auto?'checked disabled':''}> ${esc(x.name)}${auto?' (את/ה)':''}</label>`}).join('')}</div></div>`}).join('')}</div>
   <div class="grid2"><div><label for="ndue">תאריך יעד</label><input id="ndue" type="date" value="${addDays(today(),7)}"></div>
   <div><label for="nrem">תזכורת למי שלא סימן</label><select id="nrem"><option value="">ללא תזכורת</option>${[2,3,5,7].map(n=>`<option value="${n}">אחרי ${n} ימים</option>`).join('')}</select></div></div>
   <label for="nc">המלצות והערות כלליות</label><textarea id="nc" rows="3" placeholder="למשל: המלצה להמשך סדרה ואשפוז יום שיקומי"></textarea>
@@ -254,6 +254,8 @@ function renderNew(){
     if(!patient){err.textContent='חסר מזהה מטופל.';return}
     if(/\d{5,}/.test(patient)){err.textContent='נראה שהוזן מספר מזהה. רשמו רק שם פרטי ואות משפחה.';return}
     if(!parts.length){err.textContent='בחרו לפחות משתתף אחד.';return}
+    const miss=(me().heads||[]).filter(d=>staffOf(d).length&&!parts.some(p=>p.disc===d));
+    if(miss.length){const a=await ask(`לא שובץ אף אחד מ${miss.map(d=>DISC[d]).join(' ומ')}. לחזור ולסמן משתתף, או להמשיך בלי?`,[['חזרה לסימון','back'],['להמשיך בכל זאת','go','q']]);if(a!=='go')return}
     const now=new Date().toISOString(),c=document.getElementById('nc').value.trim(),rem=document.getElementById('nrem').value;
     const l={patient,recipient:document.getElementById('nr').value,createdBy:meId,createdAt:now,due:document.getElementById('ndue').value||addDays(today(),7),remind:rem?+rem:null,parts,status:'open',comments:c?[{by:meId,at:now,text:c}]:[],history:[{at:now,by:meId,a:'פתח/ה את המכתב'}]};
     e.submitter&&(e.submitter.disabled=true);
@@ -408,7 +410,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.1825';
+const APP_VERSION='2026-11-28.1955';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.reload();b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
