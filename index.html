@@ -182,7 +182,7 @@ function render(){
   V();
 }
 const BRAND='<div class="brand"><div class="lockup"><img class="lg-l" src="logo.png" alt="אוניברסיטת אריאל בשומרון"><img class="lg-d" src="logo-dark.png" alt="אוניברסיטת אריאל בשומרון"><svg class="slash" viewBox="0 0 20 40" aria-hidden="true"><path d="M1 1 L19 39"/></svg><span class="unit">מרכז<br>השיקום</span></div></div>';
-function header(title){const u=me();return BRAND+`<div class="top"><div>${view!=='menu'?'<button class="link" data-go="menu">→ לתפריט</button>':''}<h2 style="margin:4px 0 0">${esc(title)}</h2></div><div class="who">${esc(u.name)} · ${esc(ROLE[u.role]||'')}${u.disc&&DISC[u.disc]&&u.role!=='office'&&u.role!=='director'?' · '+esc(DISC[u.disc]):''}<br><button class="link" id="logout">יציאה</button></div></div>${msg?`<p class="err">${esc(msg)}</p>`:''}`}
+function header(title){const u=me();return BRAND+`<div class="top"><div>${view!=='menu'?'<button class="link" data-go="menu">→ לתפריט</button>':''}<h2 style="margin:4px 0 0">${esc(title)}</h2></div><div class="who">${view!=='menu'?esc(u.name)+' · ':''}${esc(ROLE[u.role]||'')}${u.disc&&DISC[u.disc]&&u.role!=='office'&&u.role!=='director'?' '+esc(DISC[u.disc]):''}<br><button class="link" id="logout">יציאה</button></div></div>${msg?`<p class="err">${esc(msg)}</p>`:''}`}
 
 function renderLogin(){
   const list=Object.values(users).filter(u=>u.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'he'));
@@ -408,7 +408,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.1812';
+const APP_VERSION='2026-11-28.1815';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.reload();b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
