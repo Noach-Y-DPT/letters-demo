@@ -187,7 +187,7 @@ function render(){
   if(!ready){app.innerHTML=`<h1>מכתבים משותפים</h1><p class="empty">${esc(loadErr||'טוען נתונים...')}</p>`;return}
   if(!me()){meId=null;return renderLogin()}
   const V={dash:renderDash,menu:renderMenu,new:renderNew,mine:renderMine,letter:renderLetter,history:renderHistory,settings:renderSettings,notifs:renderNotifs,meet:renderMeetList,newmeet:renderNewMeet,meeting:renderMeeting,doctor:renderDoctor}[view]||renderMenu;
-  V();syncHist();
+  if(view!=='doctor')drSeen0=null;V();syncHist();
 }
 // כפתור "חזור" של הטלפון. באנדרואיד (Chrome 120+) משתמשים ב-CloseWatcher, שנועד בדיוק לזה ועובד גם באפליקציה מותקנת.
 // בדפדפנים אחרים: רשומת היסטוריה "שומר" אחת בכל נגיעה (Chrome מדלג על רשומות שנוספו בלי נגיעה).
@@ -311,12 +311,13 @@ function renderMeeting(){const m=meetings[curM];if(!m){view='meet';return render
 }
 
 // ---- רשימה לרופא שיקום (מסמך יחיד letters/drlist, type:'doctor') ----
+let drSeen0=null;
 const canDr=u=>u&&(u.role==='office'||u.admin);
 const drNew=()=>{const u=me(),t=(u&&u.seen||{}).drlist||'';return DRD().recommended.filter(p=>p.by!==meId&&p.at>t).length};
 const DRD=()=>drList||{date:'',scheduled:[],recommended:[]};
 async function saveDr(x,action){const d={type:'doctor',seeded:true,date:x.date||'',scheduled:x.scheduled||[],recommended:x.recommended||[],history:(x.history||[]).concat(action?[{at:new Date().toISOString(),by:meId,a:action}]:[]).slice(-200)};try{await db.doc('letters/drlist').set(d)}catch(e){msg='השמירה נכשלה, נסו שוב.';render()}}
 function renderDoctor(){const u=me(),mgr=canDr(u),D=JSON.parse(JSON.stringify(DRD())),n=D.date?daysTo(D.date):null;
-  const lastR=D.recommended.reduce((m,p)=>p.at>m?p.at:m,''),seenR=(u.seen||{}).drlist||'';if(lastR>seenR){db.doc('users/'+meId).update({seen:{...(u.seen||{}),drlist:lastR}}).catch(()=>{})}
+  if(drSeen0===null)drSeen0=(u.seen||{}).drlist||'';const lastR=D.recommended.reduce((m,p)=>p.at>m?p.at:m,''),seenR=drSeen0;if(lastR>((u.seen||{}).drlist||'')){db.doc('users/'+meId).update({seen:{...(u.seen||{}),drlist:lastR}}).catch(()=>{})}
   const nm=id=>esc(uname(id));
   app.innerHTML=header('רשימה לרופא שיקום')+`
   <div class="part"><div><b>המפגש הקרוב:</b> ${D.date?esc(fmtD(D.date))+(n===0?' (היום)':n===1?' (מחר)':n>1?` (בעוד ${n} ימים)`:' (עבר)'):'טרם נקבע'}</div>${mgr?`<div class="acts"><input type="date" id="drd" value="${esc(D.date)}" style="width:auto"><button class="btn q" id="drds">עדכון</button></div>`:''}</div>
@@ -574,7 +575,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2130';
+const APP_VERSION='2026-11-28.2133';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
