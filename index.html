@@ -112,6 +112,8 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .bar{display:flex;align-items:center;gap:6px}.bar i{display:block;height:8px;border-radius:99px;background:var(--dc,var(--lead));min-width:2px}
 .utbl td.n,.utbl th.n{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:none;padding:8px 14px;min-height:40px}.seg button.on{background:var(--lead);color:var(--leadInk)}
+.upd{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:16px;right:16px;max-width:520px;margin:0 auto;z-index:10;direction:rtl;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--teal);color:#07112a;border-radius:14px;padding:10px 14px;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+.upd span{flex:1}.upd .btn{background:#07112a;color:#fff;min-height:40px;padding:8px 16px}.upd .link{color:#07112a}
 .btn.wa{background:#1f8f4e;color:#fff;text-decoration:none;display:inline-flex;align-items:center}
 input.short{border-color:var(--late);background:color-mix(in srgb,var(--late) 12%,var(--bg))}
 .toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;max-width:480px;margin:0 auto;z-index:8;direction:rtl;text-align:right;border:0;border-radius:14px;padding:14px 16px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.25)}
@@ -398,6 +400,11 @@ async function seed(){
   await b.commit();
 }
 
+const APP_VERSION='2026-11-28.1755';
+function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
+  const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
+  b.querySelector('.btn').onclick=()=>location.reload();b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
+setInterval(checkVersion,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setTimeout(checkVersion,5000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 let unN=null,got={u:false,l:false};
 const IDLE_MS=5*60*1000; // יציאה אוטומטית אחרי 5 דקות ללא שימוש
