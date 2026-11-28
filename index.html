@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="מכתבים">
+<meta name="theme-color" content="#2340d8">
+<script>try{var th=localStorage.getItem('letters_theme');if(th)document.documentElement.dataset.theme=th}catch(e){}</script>
 <title>מכתבים משותפים</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
@@ -78,10 +86,25 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .modal p{font-size:19px;font-weight:700;margin:0 0 16px}
 .editrow td{background:var(--card)}
 .plist{max-height:50vh;overflow:auto}
+.prog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:2px}
+.prog i{flex:1;height:6px;border-radius:99px;background:var(--line);overflow:hidden;max-width:160px}
+.prog i b{display:block;height:100%;background:var(--ok);border-radius:99px}
+.late{color:var(--late);font-weight:800}
+.dot{border-color:var(--dc);color:var(--dc);border-style:dashed}
+.dot.d{background:color-mix(in srgb,var(--dc) 18%,transparent);border-color:var(--dc);color:var(--dc);border-style:solid}
+.filters{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:8px 0 6px}
+.kpi{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font-family:Rubik,Assistant,sans-serif;font-size:clamp(26px,6vw,34px);line-height:1.1}
+.kpi span{color:var(--mute);font-size:14px}
+.kpi.bad b{color:var(--late)}
+.bar{display:flex;align-items:center;gap:6px}.bar i{display:block;height:8px;border-radius:99px;background:var(--dc,var(--lead));min-width:2px}
+.utbl td.n,.utbl th.n{text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:none;padding:8px 14px;min-height:40px}.seg button.on{background:var(--lead);color:var(--leadInk)}
 .btn.wa{background:#1f8f4e;color:#fff;text-decoration:none;display:inline-flex;align-items:center}
 input.short{border-color:var(--late);background:color-mix(in srgb,var(--late) 12%,var(--bg))}
 .toast{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;max-width:480px;margin:0 auto;z-index:8;direction:rtl;text-align:right;border:0;border-radius:14px;padding:14px 16px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.25)}
-@media(max-width:600px){.grid2{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.utbl{font-size:13px}.utbl td,.utbl th{padding:6px 3px}.grid2 .grid2{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -96,6 +119,7 @@ input.short{border-color:var(--late);background:color-mix(in srgb,var(--late) 12
 {
 const DISC={pt:'פיזיותרפיה',ot:'ריפוי בעיסוק',slp:'קלינאות תקשורת',diet:'תזונה',phys:'רפואת שיקום',psy:'פסיכולוגיה',sw:'עבודה סוציאלית',nurse:'סיעוד',office:'משרד',mgmt:'ניהול שיקום'};
 const WRITING=['pt','ot','slp','diet','phys','psy','sw','nurse'];
+const DCOL={pt:'#2f6fde',ot:'#d9731a',slp:'#8a4ff0',diet:'#1f9d55',phys:'#d23f2a',psy:'#0e8fa3',sw:'#c0399b',nurse:'#6b7280',mgmt:'#6b7280',office:'#6b7280'};
 const ROLE={staff:'מטפל/ת',head:'ראש תחום',office:'מנהלת משרד',director:'מנהלת שיקום'};
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -133,7 +157,7 @@ function render(){
   if(!db){app.innerHTML=`<h1>מכתבים משותפים</h1><p class="empty">${esc(loadErr||'מתחבר לנתונים...')}</p>`;return}
   if(!ready){app.innerHTML=`<h1>מכתבים משותפים</h1><p class="empty">${esc(loadErr||'טוען נתונים...')}</p>`;return}
   if(!me()){meId=null;return renderLogin()}
-  const V={menu:renderMenu,new:renderNew,mine:renderMine,letter:renderLetter,history:renderHistory,settings:renderSettings,notifs:renderNotifs}[view]||renderMenu;
+  const V={dash:renderDash,menu:renderMenu,new:renderNew,mine:renderMine,letter:renderLetter,history:renderHistory,settings:renderSettings,notifs:renderNotifs}[view]||renderMenu;
   V();
 }
 function header(title){const u=me();return`<div class="top"><div>${view!=='menu'?'<button class="link" data-go="menu">→ לתפריט</button>':''}<h2 style="margin:4px 0 0">${esc(title)}</h2></div><div class="who">${esc(u.name)} · ${esc(ROLE[u.role]||'')}${u.disc&&DISC[u.disc]&&u.role!=='office'&&u.role!=='director'?' · '+esc(DISC[u.disc]):''}<br><button class="link" id="logout">יציאה</button></div></div>${msg?`<p class="err">${esc(msg)}</p>`:''}`}
@@ -163,7 +187,7 @@ function myOpen(){const u=me();const open=Object.values(letters).filter(l=>l.sta
   const mine=open.filter(l=>l.parts.some(p=>p.user===meId));
   const team=(u.admin||(u.heads||[]).length)?open.filter(l=>!l.parts.some(p=>p.user===meId)&&(u.admin||l.parts.some(p=>(u.heads||[]).includes(p.disc)))):[];
   return{a:mine.filter(l=>l.parts.some(p=>p.user===meId&&!p.done)),b:mine.filter(l=>l.parts.every(p=>p.user!==meId||p.done)),c:team};}
-function reminders(){const out=[];Object.values(letters).forEach(l=>{if(l.status!=='open'||!l.remind)return;const p=l.parts.find(p=>p.user===meId&&!p.done);if(!p)return;const since=-daysTo(l.createdAt.slice(0,10));if(since>=l.remind)out.push(l)});return out}
+function reminders(){const out=[];Object.values(letters).forEach(l=>{if(l.status!=='open'||(!l.remind&&daysTo(l.due)>=0))return;const p=l.parts.find(p=>p.user===meId&&!p.done);if(!p)return;const since=-daysTo(l.createdAt.slice(0,10));if(since>=l.remind||daysTo(l.due)<0)out.push(l)});return out}
 
 function renderMenu(){
   const m=myOpen(),un=Object.values(notifs).filter(n=>!n.read).length+reminders().length,u=me();
@@ -172,18 +196,25 @@ function renderMenu(){
   <button class="mbtn" data-go="mine">מכתבים פתוחים שלי<small>${m.a.length?`<span class="badge">${m.a.length}</span> ${u.role==='office'?'ממתינים לשליחה':'ממתינים לי'}`:'אין ממתינים'}</small></button>
   <button class="mbtn" data-go="notifs">התראות<small>${un?`<span class="badge">${un}</span>`:'אין חדשות'}</small></button>
   <button class="mbtn" data-go="history">היסטוריית מכתבים<small>${Object.values(letters).filter(l=>l.status==='closed').length} נסגרו</small></button>
+  ${u.admin||(u.heads||[]).length?`<button class="mbtn" data-go="dash">לוח מנהלים<small>${(()=>{const o=dashScope(u).filter(l=>l.status==='open'&&daysTo(l.due)<0).length;return o?`<span class="badge">${o}</span> באיחור`:'סטטיסטיקות'})()}</small></button>`:''}
   <button class="mbtn" data-go="settings">הגדרות<small>${canManage(u,u.disc)||u.admin?'משתמשים ופרטים':'פרטים אישיים'}</small></button></div>
   <p class="note">גרסת הדגמה: התראות מופיעות בתוך האפליקציה בלבד. התראה קופצת בטלפון תתווסף בגרסה על Microsoft 365.</p>`;
 }
 
+function progress(l){const d=l.parts.filter(p=>p.done).length,t=l.parts.length;return`<div class="prog"><i><b style="width:${t?Math.round(100*d/t):0}%"></b></i>${d} מתוך ${t} סימנו</div>`}
 function letterRow(l){
-  return`<button class="row" data-open="${esc(l.id)}" style="${rowTone(l)}"><div class="l1"><span>${esc(l.patient)}${l.sample?' <small style="color:var(--mute);font-weight:400">(דוגמה)</small>':''}</span><span style="white-space:nowrap">${l.status==='open'?esc(dueLabel(l)):l.status==='office'?'במשרד':'נשלח'}</span></div>
-  <div class="dots">${l.parts.map(p=>`<span class="dot ${p.done?'d':''}">${p.done?'✓ ':''}${esc(DISC[p.disc])}${l.parts.filter(q=>q.disc===p.disc).length>1?' · '+esc(uname(p.user)):''}</span>`).join('')}</div>
-  <div class="l2"><span>נפתח ${esc(fmtD(l.createdAt.slice(0,10)))}</span><span>יעד ${esc(fmtD(l.due))}</span><span>${esc(l.recipient)}</span>${hasNew(l)?'<span class="new">● הערה חדשה</span>':''}</div></button>`;
+  return`<button class="row" data-open="${esc(l.id)}" style="${rowTone(l)}"><div class="l1"><span>${esc(l.patient)}${l.sample?' <small style="color:var(--mute);font-weight:400">(דוגמה)</small>':''}</span><span style="white-space:nowrap" class="${l.status==='open'&&daysTo(l.due)<0?'late':''}">${l.status==='open'?esc(dueLabel(l)):l.status==='office'?'במשרד':'נשלח'}</span></div>
+  <div class="dots">${l.parts.map(p=>`<span class="dot ${p.done?'d':''}" style="--dc:${DCOL[p.disc]||'#6b7280'}">${p.done?'✓ ':''}${esc(DISC[p.disc])}${l.parts.filter(q=>q.disc===p.disc).length>1?' · '+esc(uname(p.user)):''}</span>`).join('')}</div>
+  ${progress(l)}<div class="l2"><span>נפתח ${esc(fmtD(l.createdAt.slice(0,10)))}</span><span>יעד ${esc(fmtD(l.due))}</span><span>${esc(l.recipient)}</span>${hasNew(l)?'<span class="new">● הערה חדשה</span>':''}</div></button>`;
 }
+let flt={q:'',d:''};
+const fit=l=>(!flt.q||l.patient.includes(flt.q.trim()))&&(!flt.d||l.parts.some(p=>p.disc===flt.d));
 function renderMine(){
-  const m=myOpen(),office=me().role==='office',by=a=>a.sort((x,y)=>x.due.localeCompare(y.due));
-  app.innerHTML=header('מכתבים פתוחים שלי')+`<h3>${office?'הגיעו למשרד, ממתינים לשליחה':'ממתינים לי'}</h3>${by(m.a).map(letterRow).join('')||'<p class="empty">אין מכתבים שממתינים לך.</p>'}
+  app.innerHTML=header('מכתבים פתוחים שלי')+`<div class="filters"><div><label for="fq">חיפוש מטופל</label><input id="fq" value="${esc(flt.q)}" placeholder="שם פרטי או אות"></div><div><label for="fd">תחום</label><select id="fd"><option value="">כל התחומים</option>${WRITING.map(d=>`<option value="${d}" ${flt.d===d?'selected':''}>${esc(DISC[d])}</option>`).join('')}</select></div></div><div id="ml"></div>`;
+  document.getElementById('fq').oninput=e=>{flt.q=e.target.value;mineList()};document.getElementById('fd').onchange=e=>{flt.d=e.target.value;mineList()};mineList()}
+function mineList(){
+  const m=myOpen(),office=me().role==='office',by=a=>a.filter(fit).sort((x,y)=>x.due.localeCompare(y.due));
+  document.getElementById('ml').innerHTML=`<h3>${office?'הגיעו למשרד, ממתינים לשליחה':'ממתינים לי'}</h3>${by(m.a).map(letterRow).join('')||'<p class="empty">אין מכתבים שממתינים לך.</p>'}
   <h3>${office?'בכתיבה אצל הצוות':'סימנתי "בוצע", עוד לא נשלחו'}</h3>${by(m.b).map(letterRow).join('')||'<p class="empty">אין מכתבים בשלב הזה.</p>'}
   ${m.c?`<h3>${me().admin?'כל שאר המכתבים הפתוחים':'מכתבים פתוחים בתחום שלי'}</h3>${by(m.c).map(letterRow).join('')||'<p class="empty">אין מכתבים נוספים.</p>'}`:''}`;
 }
@@ -228,7 +259,7 @@ function renderLetter(){
   <div class="steps">${stepN.map((s,i)=>`<div class="step ${i<st||st===3?'done':i===st?'on':''}">${s}</div>`).join('')}</div>
   <div class="part"><div><b>תאריך יעד:</b> ${esc(fmtD(l.due))} ${l.status==='open'?'· '+esc(dueLabel(l)):''}</div>${head&&l.status!=='closed'?`<div class="acts"><input type="date" id="ldue" value="${esc(l.due)}" style="width:auto"><button class="btn q" id="sdue">עדכון</button></div>`:''}</div>
   ${l.status!=='closed'?`<div class="acts" style="margin-top:12px"><a class="btn wa" href="${esc(waLink(l))}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a></div>`:''}
-  <h3>חלקי המכתב</h3>${l.parts.map((p,i)=>`<div class="part"><div><b>${esc(DISC[p.disc])}</b> · ${esc(uname(p.user))}<div class="s">${p.done?`✓ בוצע ${esc(fmtT(p.doneAt))}${p.doneBy&&p.doneBy!==p.user?' ע"י '+esc(uname(p.doneBy)):''}`:'ממתין'}</div></div>
+  <h3>חלקי המכתב</h3>${progress(l)}${l.parts.map((p,i)=>`<div class="part"><div><b>${esc(DISC[p.disc])}</b> · ${esc(uname(p.user))}<div class="s">${p.done?`✓ בוצע ${esc(fmtT(p.doneAt))}${p.doneBy&&p.doneBy!==p.user?' ע"י '+esc(uname(p.doneBy)):''}`:'ממתין'}</div></div>
     <div class="acts">${l.status==='open'&&!p.done&&(p.user===meId||head)?`<button class="btn ok" data-done="${i}">ביצעתי</button>`:''}${l.status==='open'&&p.done&&canUndoPart(u,p)?`<button class="btn danger" data-undo="${i}">ביטול סימון</button>`:''}</div></div>`).join('')}
   <div class="acts" style="margin-top:16px">
     ${l.status==='open'&&(amPart||head)&&u.role!=='office'?`<button class="btn" id="toOffice" ${allDone(l)?'':'disabled'}>נשלח למשרד</button>${allDone(l)?'':'<span class="s" style="color:var(--mute);align-self:center">יתאפשר אחרי שכל המקצועות יסמנו</span>'}`:''}
@@ -256,6 +287,37 @@ function renderLetter(){
   const cf=document.getElementById('cf');if(cf)cf.onsubmit=async e=>{e.preventDefault();const v=document.getElementById('ct').value.trim();if(!v)return;const x=L();x.comments=(x.comments||[]).concat([{by:meId,at:new Date().toISOString(),text:v}]);await saveLetter(x,null)};
 }
 
+function dashScope(u){const D=u.admin?WRITING:(u.heads||[]);return Object.values(letters).filter(l=>l.parts.some(p=>D.includes(p.disc)))}
+let dp={from:'',to:''};
+const avg=a=>a.length?Math.round(10*a.reduce((x,y)=>x+y,0)/a.length)/10:null;
+const dd=(a,b)=>(new Date(b)-new Date(a))/864e5;
+function renderDash(){
+  const u=me(),D=u.admin?WRITING:(u.heads||[]);if(!dp.from)dp.from=addDays(today(),-90);if(!dp.to)dp.to=today();
+  const all=dashScope(u),inP=t=>t&&t.slice(0,10)>=dp.from&&t.slice(0,10)<=dp.to;
+  const open=all.filter(l=>l.status==='open'),late=open.filter(l=>daysTo(l.due)<0),office=all.filter(l=>l.status==='office'),sent=all.filter(l=>l.status==='closed'&&inP(l.sentAt));
+  const tts=avg(sent.map(l=>dd(l.createdAt,l.sentAt)));
+  const rows=D.map(d=>{const ls=all.filter(l=>l.parts.some(p=>p.disc===d));const pend=ls.filter(l=>l.status==='open').flatMap(l=>l.parts.filter(p=>p.disc===d&&!p.done).map(p=>({l,p})));
+    const doneP=ls.flatMap(l=>l.parts.filter(p=>p.disc===d&&p.done&&inP(p.doneAt)).map(p=>dd(l.createdAt,p.doneAt)));
+    return{d,pend:pend.length,late:pend.filter(x=>daysTo(x.l.due)<0).length,done:doneP.length,avgDone:avg(doneP),avgSent:avg(ls.filter(l=>l.status==='closed'&&inP(l.sentAt)).map(l=>dd(l.createdAt,l.sentAt)))}}).filter(r=>r.pend||r.done||r.avgSent!=null||D.length<=3);
+  const mx=Math.max(1,...rows.map(r=>r.avgDone||0));
+  const ppl=Object.values(users).filter(x=>D.includes(x.disc)&&x.active!==false).map(x=>{const mine=all.flatMap(l=>l.parts.filter(p=>p.user===x.id).map(p=>({l,p})));const pend=mine.filter(o=>o.l.status==='open'&&!o.p.done);const dn=mine.filter(o=>o.p.done&&inP(o.p.doneAt)).map(o=>dd(o.l.createdAt,o.p.doneAt));
+    return{x,pend:pend.length,late:pend.filter(o=>daysTo(o.l.due)<0).length,done:dn.length,avg:avg(dn)}}).filter(r=>r.pend||r.done).sort((a,b)=>b.late-a.late||b.pend-a.pend);
+  const f=v=>v==null?'—':String(v);
+  app.innerHTML=header('לוח מנהלים')+`<p style="color:var(--mute);margin:-8px 0 8px">${u.admin?'כל התחומים':esc(D.map(d=>DISC[d]).join(', '))}</p>
+  <div class="grid2"><div><label for="df">מתאריך</label><input type="date" id="df" value="${esc(dp.from)}"></div><div><label for="dt">עד תאריך</label><input type="date" id="dt" value="${esc(dp.to)}"></div></div>
+  <div class="kpis"><div class="kpi"><b>${open.length}</b><span>פתוחים בכתיבה</span></div><div class="kpi ${late.length?'bad':''}"><b>${late.length}</b><span>באיחור</span></div><div class="kpi"><b>${office.length}</b><span>במשרד, לשליחה</span></div><div class="kpi"><b>${sent.length}</b><span>נשלחו בתקופה</span></div><div class="kpi"><b>${f(tts)}</b><span>ימים בממוצע עד שליחה</span></div></div>
+  <h3>לפי תחום</h3><div class="scroll"><table class="utbl"><thead><tr><th>תחום</th><th class="n">ממתינים</th><th class="n">באיחור</th><th class="n">סומנו בתקופה</th><th>ימים עד "בוצע"</th><th class="n">ימים עד שליחה</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(DISC[r.d])}</td><td class="n">${r.pend}</td><td class="n ${r.late?'late':''}">${r.late}</td><td class="n">${r.done}</td><td><span class="bar" style="--dc:${DCOL[r.d]}"><i style="width:${r.avgDone?Math.round(80*r.avgDone/mx):0}px"></i>${f(r.avgDone)}</span></td><td class="n">${f(r.avgSent)}</td></tr>`).join('')||'<tr><td colspan="6">אין נתונים</td></tr>'}</tbody></table></div>
+  <h3>לפי מטפל</h3><div class="scroll"><table class="utbl"><thead><tr><th>מטפל/ת</th><th>תחום</th><th class="n">ממתינים</th><th class="n">באיחור</th><th class="n">סומנו בתקופה</th><th class="n">ימים עד "בוצע"</th></tr></thead><tbody>${ppl.map(r=>`<tr><td>${esc(r.x.name)}</td><td>${esc(DISC[r.x.disc])}</td><td class="n">${r.pend}</td><td class="n ${r.late?'late':''}">${r.late}</td><td class="n">${r.done}</td><td class="n">${f(r.avg)}</td></tr>`).join('')||'<tr><td colspan="6">אין נתונים</td></tr>'}</tbody></table></div>
+  <h3>מכתבים באיחור</h3>${late.sort((a,b)=>a.due.localeCompare(b.due)).map(letterRow).join('')||'<p class="empty">אין מכתבים באיחור.</p>'}
+  <h3>ייצוא לאקסל</h3><div class="acts"><button class="btn q" id="xl1">רשימת מכתבים בתקופה</button><button class="btn q" id="xl2">סיכום לפי תחום ומטפל</button></div>
+  <p class="note">התקופה קובעת את "נשלחו", "סומנו" והממוצעים. "פתוחים" ו"באיחור" הם המצב הנוכחי. הימים נספרים מפתיחת המכתב.</p>`;
+  document.getElementById('df').onchange=e=>{dp.from=e.target.value||dp.from;renderDash()};document.getElementById('dt').onchange=e=>{dp.to=e.target.value||dp.to;renderDash()};
+  const ST={open:'בכתיבה',office:'במשרד',closed:'נשלח'};
+  document.getElementById('xl1').onclick=()=>csv('letters-'+dp.from+'_'+dp.to+'.csv',[['מזהה מטופל','נמען','נפתח','פתח/ה','תאריך יעד','סטטוס','באיחור','נשלח','ימים עד שליחה','משתתפים','ממתינים']].concat(all.filter(l=>inP(l.createdAt)||inP(l.sentAt)||l.status!=='closed').map(l=>[l.patient,l.recipient,fmtD(l.createdAt.slice(0,10)),uname(l.createdBy),fmtD(l.due),ST[l.status],l.status==='open'&&daysTo(l.due)<0?'כן':'',l.sentAt?fmtD(l.sentAt.slice(0,10)):'',l.sentAt?Math.round(dd(l.createdAt,l.sentAt)):'',l.parts.map(p=>DISC[p.disc]+' - '+uname(p.user)).join('; '),l.parts.filter(p=>!p.done).map(p=>uname(p.user)).join('; ')])));
+  document.getElementById('xl2').onclick=()=>csv('summary-'+dp.from+'_'+dp.to+'.csv',[['סוג','שם','תחום','ממתינים','באיחור','סומנו בתקופה','ימים עד בוצע','ימים עד שליחה']].concat(rows.map(r=>['תחום',DISC[r.d],DISC[r.d],r.pend,r.late,r.done,f(r.avgDone),f(r.avgSent)]),ppl.map(r=>['מטפל',r.x.name,DISC[r.x.disc],r.pend,r.late,r.done,f(r.avg),''])));
+}
+function csv(name,rows){const q=v=>{v=String(v??'');return/[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};const t='﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function renderNotifs(){
   const mine=Object.values(notifs).sort((a,b)=>b.at.localeCompare(a.at)),rem=reminders();
   app.innerHTML=header('התראות')+`${rem.map(l=>`<button class="row" data-open="${esc(l.id)}"><b>תזכורת:</b> עוד לא סימנת "בוצע" במכתב של ${esc(l.patient)} · יעד ${esc(fmtD(l.due))}</button>`).join('')}
@@ -282,6 +344,8 @@ function renderSettings(){
   app.innerHTML=header('הגדרות')+`<h3>הפרטים שלי</h3><div class="grid2"><div><label for="sn">שם</label><input id="sn" value="${esc(u.name)}"></div><div><label for="sp">טלפון</label><input id="sp" inputmode="tel" value="${esc(u.phone)}"></div></div>
   <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="spush" style="width:auto" ${u.push!==false?'checked':''}> התראה קופצת בטלפון (תפעל בגרסה על Microsoft 365)</label>
   <button class="btn q" id="ssave" style="margin-top:10px">שמירת הפרטים</button>
+  <h3>תצוגה</h3><div class="seg" id="theme">${[['','אוטומטי'],['light','בהיר'],['dark','כהה']].map(([v,t])=>`<button data-th="${v}" class="${(document.documentElement.dataset.theme||'')===v?'on':''}">${t}</button>`).join('')}</div>
+  <p class="note" style="margin-top:8px">להתקנה בטלפון: באייפון, שיתוף ← "הוספה למסך הבית". באנדרואיד, תפריט הדפדפן ← "התקנת אפליקציה".</p>
   ${manage?`<h3>ניהול משתמשים${u.admin?' (כל התחומים)':' ('+esc(discs.map(d=>DISC[d]).join(', '))+')'}</h3><div class="scroll"><table class="utbl"><thead><tr><th>שם</th><th>תחום</th><th>תפקיד</th><th>טלפון</th><th></th></tr></thead><tbody>${list.map(x=>`<tr style="${x.active===false?'opacity:.5':''}"><td>${esc(x.name)}</td><td>${esc(DISC[x.disc])}</td><td>${esc(ROLE[x.role])}</td><td style="white-space:nowrap">${esc(x.phone)}</td><td style="white-space:nowrap">${canEditUsers(u)?`<button class="link" data-edit="${esc(x.id)}">עריכה</button> `:''}${x.id!==meId?`<button class="link" data-tog="${esc(x.id)}">${x.active===false?'החזרה':'הסרה'}</button>`:''}</td></tr>${editId===x.id&&canEditUsers(u)?editRow(x):''}`).join('')}</tbody></table></div>
   <form id="af"><h3>הוספת משתמש</h3><div class="grid2"><div><label for="an">שם</label><input id="an"></div><div><label for="ap">טלפון</label><input id="ap" inputmode="tel"></div>
   <div><label for="ad">תחום</label><select id="ad">${discs.map(d=>`<option value="${d}">${esc(DISC[d])}</option>`).join('')}</select></div>
@@ -289,6 +353,7 @@ function renderSettings(){
   <div class="err" id="aerr"></div><button class="btn" style="margin-top:12px" type="submit">הוספה</button></form>`:''}
   ${Object.values(letters).some(l=>l.sample)&&u.admin?`<h3>נתוני דוגמה</h3><button class="btn danger" id="clr">מחיקת מכתבי הדוגמה</button>`:''}`;
   document.getElementById('ssave').onclick=async()=>{const n=document.getElementById('sn').value.trim(),p=document.getElementById('sp').value.trim();if(!n||!digits(p)){msg='שם וטלפון הם שדות חובה.';return render()}msg='';await db.doc('users/'+meId).update({name:n,phone:p,push:document.getElementById('spush').checked}).catch(()=>{msg='השמירה נכשלה.';render()})};
+  app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const v=b.dataset.th;if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;store.set('letters_theme',v||null);renderSettings()});
   app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{editId=editId===b.dataset.edit?null:b.dataset.edit;renderSettings()});
   const ef=document.getElementById('ef');if(ef){document.getElementById('ecan').onclick=()=>{editId=null;renderSettings()};
     ef.onsubmit=async e=>{e.preventDefault();const id=editId,n=document.getElementById('en').value.trim(),p=document.getElementById('ep').value.trim(),er=document.getElementById('eerr');
@@ -325,6 +390,7 @@ async function seed(){
   await b.commit();
 }
 
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 let unN=null,got={u:false,l:false};
 const IDLE_MS=5*60*1000; // יציאה אוטומטית אחרי 5 דקות ללא שימוש
 let lastAct=+(store.get('letters_last')||0);
