@@ -329,11 +329,11 @@ function renderDoctor(){const u=me(),mgr=canDr(u),D=JSON.parse(JSON.stringify(DR
   <div class="part"><div><b>המפגש הקרוב:</b> ${D.date?esc(fmtD(D.date))+(n===0?' (היום)':n===1?' (מחר)':n>1?` (בעוד ${n} ימים)`:' (עבר)'):'טרם נקבע'}</div>${mgr?`<div class="acts"><input type="date" id="drd" value="${esc(D.date)}" style="width:auto"><button class="btn q" id="drds">עדכון</button></div>`:''}</div>
   <label for="drq">חיפוש מטופל בכל המפגשים</label><input id="drq" value="${esc(drQ)}" placeholder="שם פרטי ואות משפחה"><div id="drres">${drResults(drQ)}</div>
   <h3>משובצים למפגש (${D.scheduled.length})</h3>
-  ${D.scheduled.map((p,i)=>`<div class="part"><div><b>${esc(p.name)}</b><div class="s">${p.note?esc(p.note)+' · ':''}${p.recBy?'הומלץ ע"י '+nm(p.recBy)+' · ':''}שובץ ע"י ${nm(p.by)}</div></div>${mgr?`<div class="acts"><button class="btn q" data-drs-del="${i}">${p.recBy?'החזרה למומלצים':'הסרה'}</button></div>`:''}</div>`).join('')||'<p class="empty">אין מטופלים משובצים עדיין.</p>'}
+  ${D.scheduled.map((p,i)=>`<div class="part" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(p.name)}</b>${mgr?`<button class="btn q" style="flex:none" data-drs-del="${i}">${p.recBy?'החזרה למומלצים':'הסרה'}</button>`:''}</div><div class="s">${p.note?esc(p.note)+' · ':''}${p.recBy?'הומלץ ע"י '+nm(p.recBy)+' · ':''}שובץ ע"י ${nm(p.by)}</div></div>`).join('')||'<p class="empty">אין מטופלים משובצים עדיין.</p>'}
   ${mgr?`<form id="drsf" style="display:flex;gap:8px;margin-top:8px"><input id="drsn" maxlength="20" placeholder="שיבוץ מטופל (שם פרטי ואות משפחה)"><button class="btn q" type="submit">שיבוץ</button></form>`:''}
   ${mgr&&D.scheduled.length?`<div class="acts" style="margin-top:10px"><button class="btn" id="drclear">המפגש התקיים, סגירת הרשימה</button></div>`:''}
   <h3>מומלצים למפגש הבא (${D.recommended.length})</h3>
-  ${D.recommended.map((p,i)=>`<div class="part"><div><b>${esc(p.name)}</b>${p.by!==meId&&p.at>seenR?' <span class="new">● חדש</span>':''}<div class="s">${esc(p.note)}</div><div class="s" style="color:var(--mute)">הומלץ ע"י ${nm(p.by)} · ${esc(fmtT(p.at))}</div></div><div class="acts">${mgr?`<button class="btn ok" data-drr-mv="${i}">לשבץ</button>`:''}${mgr||p.by===meId?`<button class="btn q" data-drr-del="${i}">הסרה</button>`:''}</div></div>`).join('')||'<p class="empty">אין המלצות.</p>'}
+  ${D.recommended.map((p,i)=>`<div class="part" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(p.name)}${p.by!==meId&&p.at>seenR?' <span class="new">● חדש</span>':''}</b><div class="acts" style="flex:none;flex-wrap:nowrap">${mgr?`<button class="btn ok" data-drr-mv="${i}">לשבץ</button>`:''}${mgr||p.by===meId?`<button class="btn q" data-drr-del="${i}">הסרה</button>`:''}</div></div><div class="s">${esc(p.note)}</div><div class="s" style="color:var(--mute)">הומלץ ע"י ${nm(p.by)} · ${esc(fmtT(p.at))}</div></div>`).join('')||'<p class="empty">אין המלצות.</p>'}
   <form id="drrf" class="part" style="display:block;margin-top:10px"><b>המלצה על מטופל</b>
     <label for="drrn">מזהה מטופל</label><input id="drrn" maxlength="20" placeholder="שם פרטי ואות משפחה">
     <label for="drrc">למה מומלץ? (חובה)</label><textarea id="drrc" rows="2" placeholder="למשל: החמרה בכאב, שאלה לגבי טיפול תרופתי"></textarea>
@@ -584,7 +584,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2146';
+const APP_VERSION='2026-11-28.2151';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
