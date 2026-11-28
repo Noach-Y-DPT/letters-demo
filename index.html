@@ -191,13 +191,13 @@ function render(){
 }
 // כפתור "חזור" של הטלפון. Chrome מדלג על רשומות היסטוריה שנוספו בלי נגיעה של המשתמש,
 // לכן מוסיפים רשומת "שומר" אחת בכל נגיעה (עד 6), ולעולם לא מתוך popstate. הניווט עצמו נשמר במחסנית פנימית.
-let histOk=true,navStack=[],lastNav=null,navBack=false,depth=0;
-try{history.replaceState({app:1,d:0},'')}catch(e){histOk=false}
-function topUp(){if(!histOk||depth>=6)return;try{history.pushState({app:1,d:depth+1},'');depth++}catch(e){}}
+let histOk=true,navStack=[],lastNav=null,navBack=false,depth=0;const SID=Math.random().toString(36).slice(2);
+try{history.replaceState({app:1,sid:SID,d:0},'')}catch(e){histOk=false}
+function topUp(){if(!histOk||depth>=6)return;try{history.pushState({app:1,sid:SID,d:depth+1},'');depth++}catch(e){}}
 function syncHist(){if(!meId){navStack=[];lastNav=null;return}const k=JSON.stringify([view,cur??null,curM??null]);
   if(lastNav&&lastNav!==k&&!navBack){navStack.push(lastNav);if(navStack.length>50)navStack.shift()}navBack=false;lastNav=k}
 ['click','keydown'].forEach(t=>document.addEventListener(t,()=>topUp(),true));
-window.addEventListener('popstate',async e=>{if(!histOk)return;const d=(e.state&&e.state.d)||0;if(d>=depth){depth=d;return}depth=d;
+window.addEventListener('popstate',async e=>{if(!histOk)return;const st=e.state||{},d=st.sid===SID?(st.d||0):0;if(st.sid===SID&&d>=depth){depth=d;return}depth=d;
   const md=document.querySelector('.modal');if(md){md.dispatchEvent(new MouseEvent('click',{bubbles:true}));if(document.querySelector('.modal'))md.remove();return}
   if(!meId)return;
   if(navStack.length||view!=='menu'){const p=navStack.length?JSON.parse(navStack.pop()):['menu',null,null];navBack=true;[view,cur,curM]=[p[0],p[1],p[2]];msg='';render();window.scrollTo(0,0);return}
@@ -313,7 +313,7 @@ function renderMenu(){
   app.innerHTML=header('שלום '+u.name)+`<div class="menu">
   ${u.role!=='office'?`<button class="mbtn main" data-go="new">פתיחת מכתב חדש<small>＋</small></button>`:''}
   <div class="tiles">${tile('mine','המכתבים שלי',m.a.length?(u.role==='office'?'ממתינים לשליחה':'ממתינים לי'):'אין ממתינים',m.a.length)}${tile('notifs','התראות',un?'חדשות':'אין חדשות',un)}${tile('meet','ישיבות דיווחים',myMeet?'דוחות ממתינים לי':canMeet(u)?(openMeet?openMeet+' פתוחות':'פתיחת ישיבה'):'אין ממתינים',myMeet)}${u.admin||(u.heads||[]).length?tile('dash','לוח מנהלים',late?'באיחור':'סטטיסטיקות',late):''}${tile('history','היסטוריה',Object.values(letters).filter(l=>l.status==='closed').length+' נסגרו')}${tile('settings','הגדרות',u.admin||(u.heads||[]).length?'משתמשים ופרטים':'פרטים אישיים')}</div></div>
-  <p class="note">גרסת הדגמה: התראות מופיעות בתוך האפליקציה בלבד. התראה קופצת בטלפון תתווסף בגרסה על Microsoft 365.</p>`;
+  <p class="note">${typeof APP_VERSION!=='undefined'?`<span style="float:left;opacity:.7">גרסה ${esc(APP_VERSION.slice(5).replace('.',' '))}</span>`:''}גרסת הדגמה: התראות מופיעות בתוך האפליקציה בלבד. התראה קופצת בטלפון תתווסף בגרסה על Microsoft 365.</p>`;
 }
 
 function progress(l){const d=l.parts.filter(p=>p.done).length,t=l.parts.length;return`<div class="prog"><i><b style="width:${t?Math.round(100*d/t):0}%"></b></i>${d} מתוך ${t} סימנו</div>`}
@@ -527,10 +527,10 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2101';
+const APP_VERSION='2026-11-28.2103';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
-  b.querySelector('.btn').onclick=()=>location.reload();b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
+  b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
 setInterval(checkVersion,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setTimeout(checkVersion,5000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 let unN=null,got={u:false,l:false};
