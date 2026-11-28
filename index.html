@@ -10,11 +10,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="מכתבים">
-<meta name="theme-color" content="#2340d8">
+<meta name="theme-color" content="#07112a">
 <script>try{var th=localStorage.getItem('letters_theme');if(th)document.documentElement.dataset.theme=th}catch(e){}</script>
 <title>מכתבים משותפים</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE work, calm clinical tool for a small team
    IDEA a shared letter folder: each profession is a coloured tab that lights up when its part is written
@@ -22,18 +22,18 @@
    COLOUR white ground, deep ink, royal blue lead, status green/amber/orange/red
    TYPE Rubik display + Assistant text (both Hebrew)
    LAYOUT one centred column up to 760px, phone-first; menu as large stacked buttons */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1218);--ink:light-dark(#141821,#eef1f6);--mute:light-dark(#5b6372,#a3acbb);--line:light-dark(#e3e6ec,#2a303b);--card:light-dark(#f6f7fa,#171b23);--lead:light-dark(#2340d8,#7f95ff);--leadInk:#fff;--ok:light-dark(#12854f,#4fd393);--warn:light-dark(#b7791f,#f2c14e);--late:light-dark(#c8321e,#ff7a66)}
+:root{color-scheme:light dark;--bg:light-dark(#f1f5f9,#0a0f1f);--field:light-dark(#ffffff,#121a30);--ink:light-dark(#07112a,#eef1f6);--mute:light-dark(#566079,#a3acc2);--line:light-dark(#dfe5ee,#26304a);--card:light-dark(#ffffff,#141c33);--lead:light-dark(#07112a,#2fc4c0);--leadInk:light-dark(#ffffff,#07112a);--teal:light-dark(#00a0a0,#2fc4c0);--shadow:light-dark(0 4px 14px rgba(7,17,42,.08),none);--ok:light-dark(#12854f,#4fd393);--warn:light-dark(#b7791f,#f2c14e);--late:light-dark(#c8321e,#ff7a66)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Heebo,Assistant,system-ui,sans-serif;overflow-x:clip;margin:0}
 #app{direction:rtl;max-width:760px;margin:0 auto;padding-block:20px 48px;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
-h1,h2,h3{font-family:Rubik,Assistant,sans-serif;letter-spacing:-.01em;line-height:1.1;margin:0}
+h1,h2,h3{font-family:Heebo,sans-serif;font-weight:800;letter-spacing:-.01em;line-height:1.1;margin:0}
 h1{font-size:clamp(32px,7vw,46px)}
 h2{font-size:26px;margin-bottom:14px}
 h3{font-size:19px;margin:22px 0 8px}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg)}
+input,select,textarea{width:100%;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--field)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--lead);outline-offset:1px}
 label{display:block;font-weight:600;margin:14px 0 6px}
 .btn{border:0;border-radius:12px;padding:11px 18px;min-height:44px;background:var(--lead);color:var(--leadInk);font-weight:700}
@@ -46,13 +46,24 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .who{color:var(--mute);font-size:15px}
 .link{background:none;border:0;color:var(--lead);font-weight:600;padding:6px 0}
 .login{display:grid;gap:18px;padding-top:12px}
-.login svg{width:100%;height:auto;max-height:260px}
+.login .brand img{height:clamp(96px,26vw,140px)}
+.brand{display:flex;justify-content:center;padding:4px 0 14px}.brand img{height:54px;width:auto}
+:root[data-theme=dark] .brand img{filter:brightness(0) invert(1)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .brand img{filter:brightness(0) invert(1)}}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;text-align:center;border:0;background:var(--card);border-radius:18px;padding:18px 10px 14px;box-shadow:var(--shadow);min-height:150px;position:relative;font-size:18px;font-weight:700;color:var(--ink)}
+.tile .ic{width:64px;height:64px;border-radius:50%;border:2px solid var(--teal);display:grid;place-items:center;color:var(--ink)}
+.tile .ic svg{width:32px;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tile small{font-weight:500;font-size:14px;color:var(--mute)}
+.tile .badge{position:absolute;top:10px;left:10px}
+.tile:hover{transform:translateY(-1px)}
 .menu{display:grid;gap:12px}
-.mbtn{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:18px 20px;font-size:20px;font-weight:700;font-family:Rubik,Assistant,sans-serif;min-height:72px}
+.mbtn{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:right;border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:18px 20px;font-size:20px;font-weight:700;font-family:Heebo,sans-serif;min-height:72px}
 .mbtn.main{background:var(--lead);color:var(--leadInk);border-color:var(--lead);font-size:23px;min-height:92px}
 .mbtn small{font-family:Assistant;font-weight:600;font-size:15px;opacity:.8}
 .badge{display:inline-block;min-width:26px;padding:1px 8px;border-radius:99px;background:var(--late);color:#fff;font-size:14px;text-align:center}
-.row{display:block;width:100%;text-align:right;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;background:var(--rowbg,var(--card))}
+.row{display:block;width:100%;text-align:right;border:1.5px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:10px;background:var(--rowbg,var(--card))}
 .row .l1{display:flex;justify-content:space-between;gap:10px;font-weight:700;font-size:18px}
 .row .l2{color:var(--mute);font-size:15px;display:flex;gap:14px;flex-wrap:wrap}
 .dots{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
@@ -94,8 +105,8 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .dot.d{background:color-mix(in srgb,var(--dc) 18%,transparent);border-color:var(--dc);color:var(--dc);border-style:solid}
 .filters{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-bottom:6px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin:8px 0 6px}
-.kpi{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
-.kpi b{display:block;font-family:Rubik,Assistant,sans-serif;font-size:clamp(26px,6vw,34px);line-height:1.1}
+.kpi{background:var(--card);border:1.5px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px}
+.kpi b{display:block;font-family:Heebo,sans-serif;font-size:clamp(26px,6vw,34px);line-height:1.1}
 .kpi span{color:var(--mute);font-size:14px}
 .kpi.bad b{color:var(--late)}
 .bar{display:flex;align-items:center;gap:6px}.bar i{display:block;height:8px;border-radius:99px;background:var(--dc,var(--lead));min-width:2px}
@@ -160,17 +171,15 @@ function render(){
   const V={dash:renderDash,menu:renderMenu,new:renderNew,mine:renderMine,letter:renderLetter,history:renderHistory,settings:renderSettings,notifs:renderNotifs}[view]||renderMenu;
   V();
 }
-function header(title){const u=me();return`<div class="top"><div>${view!=='menu'?'<button class="link" data-go="menu">→ לתפריט</button>':''}<h2 style="margin:4px 0 0">${esc(title)}</h2></div><div class="who">${esc(u.name)} · ${esc(ROLE[u.role]||'')}${u.disc&&DISC[u.disc]&&u.role!=='office'&&u.role!=='director'?' · '+esc(DISC[u.disc]):''}<br><button class="link" id="logout">יציאה</button></div></div>${msg?`<p class="err">${esc(msg)}</p>`:''}`}
+const BRAND='<div class="brand"><img src="logo.png" alt="אוניברסיטת אריאל בשומרון"></div>';
+function header(title){const u=me();return BRAND+`<div class="top"><div>${view!=='menu'?'<button class="link" data-go="menu">→ לתפריט</button>':''}<h2 style="margin:4px 0 0">${esc(title)}</h2></div><div class="who">${esc(u.name)} · ${esc(ROLE[u.role]||'')}${u.disc&&DISC[u.disc]&&u.role!=='office'&&u.role!=='director'?' · '+esc(DISC[u.disc]):''}<br><button class="link" id="logout">יציאה</button></div></div>${msg?`<p class="err">${esc(msg)}</p>`:''}`}
 
 function renderLogin(){
   const list=Object.values(users).filter(u=>u.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'he'));
   const tabs=['#2340d8','#12854f','#d9731a','#8a3ffc','#c8321e','#0e8fa3'];
   app.innerHTML=`<div class="login">
-  <svg viewBox="0 0 640 260" role="img" aria-label="ערימת מכתבים עם לשוניות מקצועות">
-    ${[0,1,2].map(i=>`<g transform="translate(${150+i*28},${40-i*14}) rotate(${-4+i*4} 170 110)"><rect width="340" height="200" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>${[0,1,2,3,4].map(j=>`<rect x="34" y="${46+j*26}" width="${j===4?150:272}" height="9" rx="4.5" fill="var(--line)"/>`).join('')}</g>`).join('')}
-    ${tabs.map((c,i)=>`<g><rect x="${222+i*44}" y="${2+(i%2)*6}" width="36" height="34" rx="8" fill="${c}"/>${i<4?`<path d="M${231+i*44} ${19+(i%2)*6} l6 6 l11 -12" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:''}</g>`).join('')}
-  </svg>
-  <div><h1>מכתבים משותפים</h1><p style="color:var(--mute);margin:6px 0 0">מרכז השיקום · מעקב אחרי כתיבת מכתבי הערכה וסיכום</p></div>
+  ${BRAND}
+  <div style="text-align:center"><h1>מכתבים משותפים</h1><p style="color:var(--mute);margin:6px 0 0">מרכז השיקום · מעקב אחרי כתיבת מכתבי הערכה וסיכום</p></div>
   <form id="lf"><label for="lu">שם פרטי</label><input id="lu" autocomplete="given-name" placeholder="השם הפרטי שלך">
   <label for="lp">מספר טלפון</label><input id="lp" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="050-0000000">
   <div class="err" id="lerr">${esc(msg)}</div><button class="btn" style="width:100%;margin-top:14px" type="submit">כניסה</button></form>
@@ -191,13 +200,12 @@ function reminders(){const out=[];Object.values(letters).forEach(l=>{if(l.status
 
 function renderMenu(){
   const m=myOpen(),un=Object.values(notifs).filter(n=>!n.read).length+reminders().length,u=me();
+  const I={mine:'<path d="M8 6h11M8 12h11M8 18h11"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',notifs:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/>',history:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/>',dash:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'};
+  const tile=(go,label,sub,badge)=>`<button class="tile" data-go="${go}">${badge?`<span class="badge">${badge}</span>`:''}<span class="ic"><svg viewBox="0 0 24 24">${I[go]}</svg></span>${label}<small>${sub}</small></button>`;
+  const late=u.admin||(u.heads||[]).length?dashScope(u).filter(l=>l.status==='open'&&daysTo(l.due)<0).length:0;
   app.innerHTML=header('שלום '+u.name)+`<div class="menu">
   ${u.role!=='office'?`<button class="mbtn main" data-go="new">פתיחת מכתב חדש<small>＋</small></button>`:''}
-  <button class="mbtn" data-go="mine">מכתבים פתוחים שלי<small>${m.a.length?`<span class="badge">${m.a.length}</span> ${u.role==='office'?'ממתינים לשליחה':'ממתינים לי'}`:'אין ממתינים'}</small></button>
-  <button class="mbtn" data-go="notifs">התראות<small>${un?`<span class="badge">${un}</span>`:'אין חדשות'}</small></button>
-  <button class="mbtn" data-go="history">היסטוריית מכתבים<small>${Object.values(letters).filter(l=>l.status==='closed').length} נסגרו</small></button>
-  ${u.admin||(u.heads||[]).length?`<button class="mbtn" data-go="dash">לוח מנהלים<small>${(()=>{const o=dashScope(u).filter(l=>l.status==='open'&&daysTo(l.due)<0).length;return o?`<span class="badge">${o}</span> באיחור`:'סטטיסטיקות'})()}</small></button>`:''}
-  <button class="mbtn" data-go="settings">הגדרות<small>${canManage(u,u.disc)||u.admin?'משתמשים ופרטים':'פרטים אישיים'}</small></button></div>
+  <div class="tiles">${tile('mine','המכתבים שלי',m.a.length?(u.role==='office'?'ממתינים לשליחה':'ממתינים לי'):'אין ממתינים',m.a.length)}${tile('notifs','התראות',un?'חדשות':'אין חדשות',un)}${u.admin||(u.heads||[]).length?tile('dash','לוח מנהלים',late?'באיחור':'סטטיסטיקות',late):''}${tile('history','היסטוריה',Object.values(letters).filter(l=>l.status==='closed').length+' נסגרו')}${tile('settings','הגדרות',u.admin||(u.heads||[]).length?'משתמשים ופרטים':'פרטים אישיים')}</div></div>
   <p class="note">גרסת הדגמה: התראות מופיעות בתוך האפליקציה בלבד. התראה קופצת בטלפון תתווסף בגרסה על Microsoft 365.</p>`;
 }
 
