@@ -218,7 +218,7 @@ const meetStaff=()=>Object.values(users).filter(u=>u.active!==false&&WRITING.inc
 const pdOf=p=>p.pd||{},pCount=(m,p)=>m.patients.filter(n=>pdOf(p)[n]).length;
 const syncDone=m=>m.parts.forEach(p=>{const d=m.patients.length>0&&m.patients.every(n=>pdOf(p)[n]);if(d&&!p.done)p.doneAt=new Date().toISOString();if(!d)delete p.doneAt;p.done=d});
 async function saveMeet(m,action){syncDone(m);const h=(m.history||[]).concat(action?[{at:new Date().toISOString(),by:meId,a:action}]:[]);const data={...m,history:h};delete data.id;try{await db.doc('letters/'+m.id).set(data)}catch(e){msg='השמירה נכשלה, נסו שוב.';render()}}
-function meetRem(){const t=today();return Object.values(meetings).filter(m=>m.status==='open'&&m.parts.some(p=>p.user===meId&&!p.done)&&((m.remindOn&&t>=m.remindOn)||daysTo(m.date)<=1))}
+function meetRem(){const t=today();return Object.values(meetings).filter(m=>m.status==='open'&&m.parts.some(p=>p.user===meId&&!p.done)&&m.remindOn&&t>=m.remindOn)}
 function meetRow(m){const d=m.parts.filter(p=>p.done).length,mine=m.parts.find(p=>p.user===meId),n=daysTo(m.date);
   return`<button class="row" data-meet="${esc(m.id)}" style="${m.status==='open'&&mine&&!mine.done?rowTone({status:'open',due:m.date}):''}"><div class="l1"><span>ישיבת דיווחים ${esc(fmtD(m.date))}</span><span style="white-space:nowrap">${m.status==='cancelled'?'בוטלה':m.status==='closed'?'התקיימה':mine?(mine.done?'✓ סימנתי':n<0?'באיחור':n===0?'היום':n===1?'מחר':'בעוד '+n+' ימים'):''}</span></div>
   ${progress(m)}<div class="l2"><span>${m.patients.length} מטופלים</span>${m.remindOn?`<span>תזכורת ${esc(fmtD(m.remindOn))}</span>`:''}<span>נפתחה ע"י ${esc(uname(m.createdBy))}</span></div></button>`}
@@ -501,7 +501,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2020';
+const APP_VERSION='2026-11-28.2021';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.reload();b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
