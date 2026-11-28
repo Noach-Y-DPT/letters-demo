@@ -178,7 +178,7 @@ function renderMenu(){
 
 function letterRow(l){
   return`<button class="row" data-open="${esc(l.id)}" style="${rowTone(l)}"><div class="l1"><span>${esc(l.patient)}${l.sample?' <small style="color:var(--mute);font-weight:400">(דוגמה)</small>':''}</span><span style="white-space:nowrap">${l.status==='open'?esc(dueLabel(l)):l.status==='office'?'במשרד':'נשלח'}</span></div>
-  <div class="dots">${l.parts.map(p=>`<span class="dot ${p.done?'d':''}">${p.done?'✓ ':''}${esc(DISC[p.disc])}</span>`).join('')}</div>
+  <div class="dots">${l.parts.map(p=>`<span class="dot ${p.done?'d':''}">${p.done?'✓ ':''}${esc(DISC[p.disc])}${l.parts.filter(q=>q.disc===p.disc).length>1?' · '+esc(uname(p.user)):''}</span>`).join('')}</div>
   <div class="l2"><span>נפתח ${esc(fmtD(l.createdAt.slice(0,10)))}</span><span>יעד ${esc(fmtD(l.due))}</span><span>${esc(l.recipient)}</span>${hasNew(l)?'<span class="new">● הערה חדשה</span>':''}</div></button>`;
 }
 function renderMine(){
@@ -189,11 +189,11 @@ function renderMine(){
 }
 
 function renderNew(){
-  const staffOf=d=>Object.values(users).filter(u=>u.active!==false&&u.disc===d&&u.role!=='office'&&u.role!=='director');
+  const staffOf=d=>Object.values(users).filter(u=>u.active!==false&&u.disc===d&&u.role!=='office'&&(u.role!=='director'||d==='mgmt'));
   app.innerHTML=header('פתיחת מכתב חדש')+`<form id="nf">
   <label for="np">מזהה מטופל</label><input id="np" maxlength="20" placeholder="שם פרטי ואות משפחה, למשל: דנה ל.">
   <label for="nr">נמען</label><select id="nr"><option>קופה</option><option>מטופל</option><option>מטופל וקופה</option></select>
-  <label>מקצועות משתתפים ומי כותב</label><div id="nd">${WRITING.map(d=>{const s=staffOf(d);return`<div class="part"><label style="margin:0;display:flex;gap:8px;align-items:center"><input type="checkbox" data-d="${d}" style="width:auto" ${s.length?'':'disabled'}> ${esc(DISC[d])}</label>${s.length?`<select data-u="${d}" style="width:auto;min-width:140px">${s.map(u=>`<option value="${esc(u.id)}" ${u.id===meId?'selected':''}>${esc(u.name)}</option>`).join('')}</select>`:'<span class="s">אין משתמשים בתחום</span>'}</div>`}).join('')}</div>
+  <label>משתתפים במכתב (אפשר לבחור כמה מכל תחום)</label><div id="nd">${WRITING.concat(['mgmt']).map(d=>{const s=staffOf(d);if(!s.length)return'';return`<div class="part" style="display:block"><b>${esc(DISC[d])}</b><div class="chk" style="margin-top:6px">${s.map(u=>`<label><input type="checkbox" data-pu="${esc(u.id)}" data-pd="${d}"> ${esc(u.name)}</label>`).join('')}</div></div>`}).join('')}</div>
   <div class="grid2"><div><label for="ndue">תאריך יעד</label><input id="ndue" type="date" value="${addDays(today(),7)}"></div>
   <div><label for="nrem">תזכורת למי שלא סימן</label><select id="nrem"><option value="">ללא תזכורת</option>${[2,3,5,7].map(n=>`<option value="${n}">אחרי ${n} ימים</option>`).join('')}</select></div></div>
   <label for="nc">המלצות והערות כלליות</label><textarea id="nc" rows="3" placeholder="למשל: המלצה להמשך סדרה ואשפוז יום שיקומי"></textarea>
@@ -201,10 +201,10 @@ function renderNew(){
   <p class="note">אין לרשום כאן תוכן מכתב או פרטים מזהים מעבר לשם פרטי ואות ראשונה של שם המשפחה.</p>`;
   document.getElementById('nf').onsubmit=async e=>{e.preventDefault();const err=document.getElementById('nerr');
     const patient=document.getElementById('np').value.trim();
-    const parts=[...app.querySelectorAll('[data-d]')].filter(c=>c.checked).map(c=>({disc:c.dataset.d,user:app.querySelector(`[data-u="${c.dataset.d}"]`).value,done:false}));
+    const parts=[...app.querySelectorAll('[data-pu]')].filter(c=>c.checked).map(c=>({disc:c.dataset.pd,user:c.dataset.pu,done:false}));
     if(!patient){err.textContent='חסר מזהה מטופל.';return}
     if(/\d{5,}/.test(patient)){err.textContent='נראה שהוזן מספר מזהה. רשמו רק שם פרטי ואות משפחה.';return}
-    if(!parts.length){err.textContent='בחרו לפחות מקצוע אחד.';return}
+    if(!parts.length){err.textContent='בחרו לפחות משתתף אחד.';return}
     const now=new Date().toISOString(),c=document.getElementById('nc').value.trim(),rem=document.getElementById('nrem').value;
     const l={patient,recipient:document.getElementById('nr').value,createdBy:meId,createdAt:now,due:document.getElementById('ndue').value||addDays(today(),7),remind:rem?+rem:null,parts,status:'open',comments:c?[{by:meId,at:now,text:c}]:[],history:[{at:now,by:meId,a:'פתח/ה את המכתב'}]};
     e.submitter&&(e.submitter.disabled=true);
