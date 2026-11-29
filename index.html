@@ -102,7 +102,7 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .scroll{overflow-x:auto}
 .modal{position:fixed;inset:0;background:rgba(10,14,22,.5);display:grid;place-items:center;padding:16px;z-index:9}
 .modal>div{background:var(--bg);color:var(--ink);border-radius:16px;padding:22px;max-width:420px;width:100%;direction:rtl;box-shadow:0 10px 40px rgba(0,0,0,.25)}
-.modal p{font-size:19px;font-weight:700;margin:0 0 16px}
+.modal p{font-size:19px;font-weight:700;margin:0 0 16px;white-space:pre-line}
 .modal.ctr>div{text-align:center;max-width:340px}.modal.ctr .acts{justify-content:center;flex-wrap:nowrap}.modal.ctr .acts .btn{flex:1 1 0;min-width:0}
 .editrow td{background:var(--card)}
 .plist{max-height:50vh;overflow:auto}
@@ -435,7 +435,7 @@ function renderLetter(){
   app.innerHTML=header(l.patient)+`<div style="margin-top:-6px">${ktag(l)}</div><div class="l2" style="color:var(--mute)">נפתח ע"י ${esc(uname(l.createdBy))} ב-${esc(fmtT(l.createdAt))}${l.remind?` · תזכורת אחרי ${l.remind} ימים`:''}</div>
   <div class="steps">${stepN.map((s,i)=>`<div class="step ${i<st||st===3?'done':i===st?'on':''}">${s}</div>`).join('')}</div>
   <div class="part"><div><b>תאריך יעד:</b> ${esc(fmtD(l.due))} ${l.status==='open'?'· '+esc(dueLabel(l)):''}</div>${head&&LIVE(l)?`<div class="acts"><input type="date" id="ldue" value="${esc(l.due)}" style="width:auto"><button class="btn q" id="sdue">עדכון</button></div>`:''}</div>
-  ${LIVE(l)?`<div class="acts" style="margin-top:12px"><a class="btn wa" href="${esc(waLink(l))}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a></div>`:''}
+  ${LIVE(l)?`<div class="acts" style="margin-top:12px"><a class="btn wa" href="${esc(waLink(l))}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a><button class="btn q" id="myRemB">⏰ תזכורת לעצמי</button></div><div id="myRemBox"></div>${(u.myRem||[]).filter(r=>r.letterId===l.id).sort((a,b)=>a.at.localeCompare(b.at)).map(r=>`<div class="notif" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>⏰ תזכורת ב-${esc(fmtT(r.at))}${r.note?' · '+esc(r.note):''}</span><button class="link" data-rmrem="${esc(r.id)}">ביטול</button></div>`).join('')}`:''}
   <h3>חלקי המכתב</h3>${progress(l)}${l.parts.map((p,i)=>`<div class="part"><div><b>${esc(DISC[p.disc])}</b> · ${esc(uname(p.user))}<div class="s">${p.done?`✓ בוצע ${esc(fmtT(p.doneAt))}${p.doneBy&&p.doneBy!==p.user?' ע"י '+esc(uname(p.doneBy)):''}`:'ממתין'}</div></div>
     <div class="acts">${l.status==='open'&&!p.done&&(p.user===meId||head)?`<button class="btn ok" data-done="${i}">ביצעתי</button>`:''}${l.status==='open'&&p.done&&canUndoPart(u,p)?`<button class="btn danger" data-undo="${i}">ביטול סימון</button>`:''}</div></div>`).join('')}
   ${l.status==='open'&&u.role!=='office'&&(amPart||head||u.admin||l.createdBy===meId)?`<div class="acts" style="margin-top:8px"><button class="btn q" id="addP">+ הוספת משתתפים</button></div><div id="addBox"></div>`:''}
@@ -477,6 +477,14 @@ function renderLetter(){
     for(const id of to)await notify(id,`המכתב של ${x.patient} בוטל ע"י ${me().name}${was==='office'?'. אין לשלוח אותו.':''}`,x.id)};
   const rl=document.getElementById('restoreL');if(rl)rl.onclick=async()=>{const x=L();x.status='open';delete x.officeAt;delete x.officeBy;delete x.cancelledAt;delete x.cancelledBy;delete x.prevStatus;await saveLetter(x,'שחזר/ה את המכתב');
     for(const p of x.parts)await notify(p.user,`המכתב של ${x.patient} שוחזר ופתוח שוב`,x.id)};
+  const mr=document.getElementById('myRemB');if(mr)mr.onclick=()=>{const box=document.getElementById('myRemBox');if(box.innerHTML){box.innerHTML='';return}
+    const t=new Date(Date.now()+36e5),pad=n=>String(n).padStart(2,'0'),dd=`${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`,tt=`${pad(t.getHours())}:00`;
+    box.innerHTML=`<form id="mrf" class="part" style="display:block"><div class="grid2"><div><label for="mrd">יום</label><input type="date" id="mrd" value="${dd}"></div><div><label for="mrt">שעה</label><input type="time" id="mrt" value="${tt}"></div></div><label for="mrn">הערה לעצמי (לא חובה)</label><input id="mrn" maxlength="80" placeholder="למשל: לבדוק אם כולם סימנו"><div class="err" id="mrerr"></div><div class="acts" style="margin-top:8px"><button class="btn" type="submit">שמירת תזכורת</button></div></form>`;
+    document.getElementById('mrf').onsubmit=async e=>{e.preventDefault();const d=document.getElementById('mrd').value,tm=document.getElementById('mrt').value,er=document.getElementById('mrerr');if(!d||!tm){er.textContent='בחרו יום ושעה.';return}
+      const at=new Date(d+'T'+tm);if(isNaN(at)||at<new Date()){er.textContent='המועד כבר עבר.';return}
+      const list=(me().myRem||[]).concat([{id:Date.now().toString(36),letterId:l.id,at:at.toISOString(),note:document.getElementById('mrn').value.trim()}]);
+      try{await db.doc('users/'+meId).update({myRem:list})}catch(x){er.textContent='השמירה נכשלה, נסו שוב.'}}};
+  app.querySelectorAll('[data-rmrem]').forEach(b=>b.onclick=async()=>{const list=(me().myRem||[]).filter(r=>r.id!==b.dataset.rmrem);await db.doc('users/'+meId).update({myRem:list}).catch(()=>{})});
   const sd=document.getElementById('sdue');if(sd)sd.onclick=async()=>{const v=document.getElementById('ldue').value;if(!v)return;const x=L();if(x.due===v)return;x.due=v;await saveLetter(x,`שינה/תה תאריך יעד ל-${fmtD(v)}`)};
   const cf=document.getElementById('cf');if(cf)cf.onsubmit=async e=>{e.preventDefault();const v=document.getElementById('ct').value.trim();if(!v)return;const x=L();x.comments=(x.comments||[]).concat([{by:meId,at:new Date().toISOString(),text:v}]);await saveLetter(x,null)};
 }
@@ -588,7 +596,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-29.1200';
+const APP_VERSION='2026-11-29.1203';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
@@ -601,7 +609,14 @@ function touch(){const n=Date.now();if(n-lastAct>15000){lastAct=n;store.set('let
 function idleCheck(){if(meId&&lastAct&&Date.now()-lastAct>IDLE_MS){meId=null;store.set('letters_me',null);view='menu';msg='התנתקת אוטומטית אחרי 5 דקות ללא שימוש.';document.querySelectorAll('.modal,.toast').forEach(x=>x.remove());render()}}
 if(meId&&(!lastAct||Date.now()-lastAct>IDLE_MS)){meId=null;store.set('letters_me',null)}
 ['click','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,touch,{passive:true}));
-setInterval(idleCheck,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});
+setInterval(idleCheck,20000);
+// תזכורות אישיות: נבדקות כל 20 שניות כשהאפליקציה פתוחה, וגם בכניסה
+let remBusy=false;
+async function checkMyRem(){if(remBusy||!meId||!ready||!me()||document.querySelector('.modal'))return;const now=new Date().toISOString(),list=me().myRem||[],r=list.filter(x=>x.at<=now).sort((a,b)=>a.at.localeCompare(b.at))[0];if(!r)return;
+  remBusy=true;try{await db.doc('users/'+meId).update({myRem:list.filter(x=>x.id!==r.id)}).catch(()=>{});const l=letters[r.letterId];
+  const a=await ask(`⏰ תזכורת: ${l?'מכתב של '+l.patient:'מכתב'}${r.note?'\n'+r.note:''}`,[[l?'פתיחת המכתב':'אישור',l?'open':null],['סגירה',null,'q']]);
+  if(a==='open'){cur=r.letterId;view='letter';msg='';render();window.scrollTo(0,0)}}finally{remBusy=false}}
+setInterval(checkMyRem,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});
 let popShown=false,knownN=null;
 function popup(){const un=Object.values(notifs).filter(n=>!n.read).sort((a,b)=>b.at.localeCompare(a.at)),rem=reminders(),mr=meetRem();if(!un.length&&!rem.length&&!mr.length)return;
   const m=document.createElement('div');m.className='modal';m.innerHTML='<div><p></p><div class="plist"></div><div class="acts" style="margin-top:16px"></div></div>';
@@ -615,7 +630,7 @@ function popup(){const un=Object.values(notifs).filter(n=>!n.read).sort((a,b)=>b
 function toast(text){const t=document.createElement('button');t.className='toast';t.textContent='התראה חדשה: '+text;t.onclick=()=>{t.remove();view='notifs';msg='';render()};document.body.appendChild(t);setTimeout(()=>t.remove(),8000)}
 function subNotifs(){if(unN)unN();notifs={};popShown=false;knownN=null;if(!meId)return;unN=db.collection('notifs').where('to','==',meId).onSnapshot(s=>{notifs={};s.docs.forEach(d=>notifs[d.id]={id:d.id,...d.data()});
   if(knownN){Object.values(notifs).filter(n=>!n.read&&!knownN.has(n.id)).forEach(n=>toast(n.text))}knownN=new Set(Object.keys(notifs));
-  if(ready)render();if(!popShown&&ready&&me()){popShown=true;popup()}},()=>{})}
+  if(ready)render();if(!popShown&&ready&&me()){popShown=true;popup()}setTimeout(checkMyRem,1500);},()=>{})}
 let lastMe=meId;
 (async()=>{
   const timer=setTimeout(()=>{if(!ready){loadErr='אי אפשר להגיע לנתונים כרגע. נסו לרענן בעוד רגע.';render()}},10000);
