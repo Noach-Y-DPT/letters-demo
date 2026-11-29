@@ -421,7 +421,7 @@ function renderNew(){
 }
 
 function waLink(l){const url=location.href.split('#')[0].split('?')[0];
-  const t=`נפתח מכתב משותף: ${l.patient}\nסוג מכתב: ${KIND(l)}\nמשתתפים: ${l.parts.map(p=>DISC[p.disc]+' ('+uname(p.user)+')').join(', ')}\nתאריך יעד: ${fmtD(l.due)}\nלסימון באפליקציה: ${url}`;
+  const t=`נפתח מכתב משותף: ${l.patient}\nסוג מכתב: ${KIND(l)}\nמשתתפים (${l.parts.filter(p=>p.done).length} מתוך ${l.parts.length} סימנו):\n${l.parts.map(p=>(p.done?'✅ ':'⏳ ')+DISC[p.disc]+' - '+uname(p.user)+(p.done?' (סימן/ה בוצע)':' (עוד לא סימן/ה)')).join('\n')}\nתאריך יעד: ${fmtD(l.due)}\nלסימון באפליקציה: ${url}`;
   return 'https://wa.me/?text='+encodeURIComponent(t)}
 function waPrompt(l){document.querySelectorAll('.modal').forEach(x=>x.remove());const m=document.createElement('div');m.className='modal';
   m.innerHTML='<div><p>המכתב נפתח. לשלוח הודעה בוואטסאפ?</p><div class="acts"><a class="btn wa" target="_blank" rel="noopener">שליחה בוואטסאפ</a><button class="btn q">לא עכשיו</button></div></div>';
@@ -588,7 +588,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-11-28.2213';
+const APP_VERSION='2026-11-29.1200';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
