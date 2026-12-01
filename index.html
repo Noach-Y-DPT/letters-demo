@@ -434,6 +434,8 @@ function mineList(){
   const m=myOpen(),office=me().role==='office',by=a=>a.filter(fit).sort((x,y)=>x.due.localeCompare(y.due)),filt=!!(flt.q.trim()||flt.d);
   const S=[['a',office?'הגיעו למשרד, ממתינים לשליחה':'ממתינים לי',by(m.a),'אין מכתבים שממתינים לך.'],['b',office?'בכתיבה אצל הצוות':'סימנתי "בוצע", עוד לא נשלחו',by(m.b),'אין מכתבים בשלב הזה.']];
   if(m.c)S.push(['c',me().admin?'כל שאר המכתבים הפתוחים':'מכתבים פתוחים בתחום שלי',by(m.c),'אין מכתבים נוספים.']);
+  const u=me(),hd=u.heads||[],closed=Object.values(letters).filter(l=>l.status==='closed'&&(u.admin||u.role==='office'||u.role==='director'||l.createdBy===meId||l.parts.some(p=>p.user===meId||hd.includes(p.disc)))).filter(fit).sort((x,y)=>(y.sentAt||'').localeCompare(x.sentAt||''));
+  S.push(['d',u.admin||u.role==='office'?'מכתבים סגורים (נשלחו)':hd.length?'מכתבים סגורים שלי ובתחום שלי':'מכתבים סגורים שלי',closed,'אין עדיין מכתבים סגורים.']);
   const allOpen=S.every(x=>openSec[x[0]]);
   document.getElementById('ml').innerHTML=`<div style="text-align:left;margin:10px 0 -4px"><button class="link" id="secAll">${allOpen?'סגירת הכל ▲':'פתיחת הכל ▼'}</button></div>`+S.map(([k,t,ls,em])=>{const o=openSec[k]||(filt&&ls.length),late=ls.filter(l=>l.status==='open'&&daysTo(l.due)<0).length;
     return`<button class="sec ${o?'on':''}" data-sec="${k}"><span>${esc(t)}</span><span class="cnt">${late?`<em>${late} באיחור</em>`:''}<b>${ls.length}</b><i>${o?'▲':'▼'}</i></span></button>${o?`<div class="secb">${ls.map(letterRow).join('')||`<p class="empty">${em}</p>`}</div>`:''}`}).join('');
@@ -643,7 +645,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-12-01.0920';
+const APP_VERSION='2026-12-01.0922';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
@@ -684,7 +686,9 @@ let lastMe=meId;
   try{if(!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.projectId)throw 0;firebase.initializeApp(FIREBASE_CONFIG);await firebase.auth().signInAnonymously();db=firebase.firestore()}catch(e){db=null}
   if(!db){clearTimeout(timer);loadErr='אין חיבור למסד הנתונים. בדקו את הגדרות Firebase.';return render()}
   try{const u=await db.collection('users').limit(1).get();if(u.empty)await seed()}catch(e){}
-  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);subNotifs();if(!drList||!drList.seeded)seedDr();const SK={s1:'סיכום הערכות',s2:'בקשה להמשך טיפול',s3:'סיכום טיפול',s4:'מכתב ביניים',s5:'סיכום טיפול'};Object.values(letters).filter(l=>l.sample&&!l.kind&&SK[l.id]).forEach(l=>db.doc('letters/'+l.id).update({kind:SK[l.id]}).catch(()=>{}));if(!drHist['drhist-sample'])seedDrHist();const old=Object.values(meetings).filter(m=>(m.requests||[]).length);if(old.length){const R=MR();old.forEach(m=>{m.requests.forEach(r=>{if(!R.requests.some(q=>q.name===r.name))R.requests.push(r)});db.doc('letters/'+m.id).update({requests:[]}).catch(()=>{})});saveMR(R,'העברת בקשות לרשימה הכללית')}}};
+  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);subNotifs();if(!drList||!drList.seeded)seedDr();const SK={s1:'סיכום הערכות',s2:'בקשה להמשך טיפול',s3:'סיכום טיפול',s4:'מכתב ביניים',s5:'סיכום טיפול'};Object.values(letters).filter(l=>l.sample&&!l.kind&&SK[l.id]).forEach(l=>db.doc('letters/'+l.id).update({kind:SK[l.id]}).catch(()=>{}));if(!drHist['drhist-sample'])seedDrHist();if(!letters.s6){const now=Date.now(),T=(d,h)=>new Date(now+d*864e5).toISOString().slice(0,10)+'T'+String(h).padStart(2,'0')+':00:00.000Z',D=d=>new Date(now+d*864e5).toISOString().slice(0,10),P=(disc,u,d)=>({disc,user:'u-'+u,done:true,doneAt:T(d,10),doneBy:'u-'+u}),off=Object.values(users).find(u=>u.role==='office')?.id||'u-alina';
+    const C={s6:{patient:'יעקב ד.',kind:'סיכום הערכות',createdBy:'u-ilana',createdAt:T(-30,9),due:D(-23),parts:[P('pt','ilana',-27),P('ot','gal',-25),P('slp','batya',-24)]},s7:{patient:'מרים ש.',kind:'בקשה להמשך טיפול',createdBy:'u-yochai',createdAt:T(-21,9),due:D(-14),parts:[P('pt','yochai',-19),P('psy','liat',-17),P('sw','hila',-16)]}};
+    Object.entries(C).forEach(([id,l])=>{const off1=l.parts.reduce((m,p)=>p.doneAt>m?p.doneAt:m,'');db.doc('letters/'+id).set({...l,sample:true,remind:null,status:'closed',officeAt:off1,officeBy:l.createdBy,sentAt:new Date(new Date(off1).getTime()+864e5).toISOString(),sentBy:off,comments:[],history:[{at:l.createdAt,by:l.createdBy,a:'פתח/ה את המכתב'}]}).catch(()=>{})})}const old=Object.values(meetings).filter(m=>(m.requests||[]).length);if(old.length){const R=MR();old.forEach(m=>{m.requests.forEach(r=>{if(!R.requests.some(q=>q.name===r.name))R.requests.push(r)});db.doc('letters/'+m.id).update({requests:[]}).catch(()=>{})});saveMR(R,'העברת בקשות לרשימה הכללית')}}};
   function seedDrHist(){const now=Date.now(),D=n=>new Date(now+n*864e5).toISOString().slice(0,10),off=Object.values(users).find(u=>u.role==='office')?.id||'u-alina';
     db.doc('letters/drhist-sample').set({type:'drhist',sample:true,date:D(-10),closedAt:D(-10)+'T14:30:00.000Z',closedBy:off,scheduled:[
       {name:'שרה מ.',note:'מעקב אחרי אירוע מוחי, התאמת טיפול תרופתי',by:off,at:D(-16)+'T09:00:00.000Z'},
