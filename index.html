@@ -118,6 +118,13 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .kpi b{display:block;font-family:Heebo,sans-serif;font-size:clamp(26px,6vw,34px);line-height:1.1}
 .kpi span{color:var(--mute);font-size:14px}
 .kpi.bad b{color:var(--late)}
+.sec{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:17px;cursor:pointer;text-align:right}
+.sec.on{border-color:var(--teal)}
+.sec .cnt{display:flex;align-items:center;gap:10px;flex:none}
+.sec .cnt b{min-width:30px;padding:2px 10px;border-radius:99px;background:var(--lead);color:var(--bg);text-align:center}
+.sec .cnt em{font-style:normal;font-size:13px;color:var(--late)}
+.sec .cnt i{font-style:normal;color:var(--mute);font-size:13px}
+.secb{padding-top:4px}
 .ktag{display:inline-block;margin:4px 0 2px;padding:2px 10px;border-radius:99px;font-size:14px;font-weight:700;color:var(--kc);background:color-mix(in srgb,var(--kc) 14%,transparent);border:1.5px solid color-mix(in srgb,var(--kc) 45%,transparent)}
 button.kpi{font:inherit;color:inherit;text-align:inherit;cursor:pointer;width:100%}
 button.kpi:hover{border-color:var(--teal,#00a0a0)}
@@ -422,11 +429,17 @@ const fit=l=>(!flt.q||l.patient.includes(flt.q.trim()))&&(!flt.d||KIND(l)===flt.
 function renderMine(){
   app.innerHTML=header('מכתבים פתוחים שלי')+`<div class="filters"><div><label for="fq">חיפוש מטופל</label><input id="fq" value="${esc(flt.q)}" placeholder="שם פרטי או אות"></div><div><label for="fd">סוג מכתב</label><select id="fd"><option value="">כל הסוגים</option>${KINDS.map(d=>`<option value="${d}" ${flt.d===d?'selected':''}>${esc(d)}</option>`).join('')}</select></div></div><div id="ml"></div>`;
   document.getElementById('fq').oninput=e=>{flt.q=e.target.value;mineList()};document.getElementById('fd').onchange=e=>{flt.d=e.target.value;mineList()};mineList()}
+let openSec={};try{openSec=JSON.parse(localStorage.getItem('letters_sec')||'{}')}catch(e){}
 function mineList(){
-  const m=myOpen(),office=me().role==='office',by=a=>a.filter(fit).sort((x,y)=>x.due.localeCompare(y.due));
-  document.getElementById('ml').innerHTML=`<h3>${office?'הגיעו למשרד, ממתינים לשליחה':'ממתינים לי'}</h3>${by(m.a).map(letterRow).join('')||'<p class="empty">אין מכתבים שממתינים לך.</p>'}
-  <h3>${office?'בכתיבה אצל הצוות':'סימנתי "בוצע", עוד לא נשלחו'}</h3>${by(m.b).map(letterRow).join('')||'<p class="empty">אין מכתבים בשלב הזה.</p>'}
-  ${m.c?`<h3>${me().admin?'כל שאר המכתבים הפתוחים':'מכתבים פתוחים בתחום שלי'}</h3>${by(m.c).map(letterRow).join('')||'<p class="empty">אין מכתבים נוספים.</p>'}`:''}`;
+  const m=myOpen(),office=me().role==='office',by=a=>a.filter(fit).sort((x,y)=>x.due.localeCompare(y.due)),filt=!!(flt.q.trim()||flt.d);
+  const S=[['a',office?'הגיעו למשרד, ממתינים לשליחה':'ממתינים לי',by(m.a),'אין מכתבים שממתינים לך.'],['b',office?'בכתיבה אצל הצוות':'סימנתי "בוצע", עוד לא נשלחו',by(m.b),'אין מכתבים בשלב הזה.']];
+  if(m.c)S.push(['c',me().admin?'כל שאר המכתבים הפתוחים':'מכתבים פתוחים בתחום שלי',by(m.c),'אין מכתבים נוספים.']);
+  const allOpen=S.every(x=>openSec[x[0]]);
+  document.getElementById('ml').innerHTML=`<div style="text-align:left;margin:10px 0 -4px"><button class="link" id="secAll">${allOpen?'סגירת הכל ▲':'פתיחת הכל ▼'}</button></div>`+S.map(([k,t,ls,em])=>{const o=openSec[k]||(filt&&ls.length),late=ls.filter(l=>l.status==='open'&&daysTo(l.due)<0).length;
+    return`<button class="sec ${o?'on':''}" data-sec="${k}"><span>${esc(t)}</span><span class="cnt">${late?`<em>${late} באיחור</em>`:''}<b>${ls.length}</b><i>${o?'▲':'▼'}</i></span></button>${o?`<div class="secb">${ls.map(letterRow).join('')||`<p class="empty">${em}</p>`}</div>`:''}`}).join('');
+  const save=()=>{try{localStorage.setItem('letters_sec',JSON.stringify(openSec))}catch(e){}};
+  app.querySelectorAll('[data-sec]').forEach(b=>b.onclick=()=>{const k=b.dataset.sec;openSec[k]=!openSec[k];save();mineList()});
+  document.getElementById('secAll').onclick=()=>{S.forEach(x=>openSec[x[0]]=!allOpen);save();mineList()};
 }
 
 function renderNew(){
@@ -630,7 +643,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-12-01.0916';
+const APP_VERSION='2026-12-01.0920';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
