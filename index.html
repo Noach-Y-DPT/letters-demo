@@ -178,7 +178,7 @@ let db=null,users={},letters={},meetings={},meetReq=null,drList=null,drHist={},c
 const me=()=>users[meId];
 const isHead=u=>u&&(u.role==='head'||u.role==='director');
 const canManage=(u,disc)=>u&&(u.admin||(u.heads||[]).includes(disc));
-const KINDS=['סיכום הערכות','בקשה להמשך טיפול','מכתב ביניים','סיכום טיפול'];const KIND=l=>l.kind||l.recipient||'';
+const KINDS=['סיכום הערכות','בקשה להמשך טיפול','מכתב ביניים','סיכום טיפול'];const KIND=l=>l.kind||'';
 const KCOL={'סיכום הערכות':'#2563eb','בקשה להמשך טיפול':'#00a0a0','מכתב ביניים':'#d97706','סיכום טיפול':'#7c3aed'};
 const ktag=l=>KIND(l)?`<span class="ktag" style="--kc:${KCOL[KIND(l)]||'#6b7280'}">${esc(KIND(l))}</span>`:'';
 const canUndoPart=(u,p)=>u&&(p.user===u.id||u.admin||(u.heads||[]).includes(p.disc));
@@ -654,7 +654,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-12-01.0937';
+const APP_VERSION='2026-12-01.0939';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
