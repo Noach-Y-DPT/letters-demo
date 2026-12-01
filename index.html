@@ -158,7 +158,7 @@ const fmtD=d=>d?d.slice(8,10)+'.'+d.slice(5,7)+'.'+d.slice(2,4):'';
 const fmtT=t=>{if(!t)return'';const x=new Date(t);return x.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+x.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})};
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 
-let db=null,users={},letters={},meetings={},drList=null,drHist={},curM=null,notifs={},meId=store.get('letters_me'),view='menu',cur=null,ready=false,loadErr='',msg='',hist={q:'',from:'',to:''};
+let db=null,users={},letters={},meetings={},meetReq=null,drList=null,drHist={},curM=null,notifs={},meId=store.get('letters_me'),view='menu',cur=null,ready=false,loadErr='',msg='',hist={q:'',from:'',to:''};
 const me=()=>users[meId];
 const isHead=u=>u&&(u.role==='head'||u.role==='director');
 const canManage=(u,disc)=>u&&(u.admin||(u.heads||[]).includes(disc));
@@ -252,11 +252,32 @@ function meetRem(){const t=today();return Object.values(meetings).filter(m=>m.st
 function meetRow(m){const d=m.parts.filter(p=>p.done).length,mine=m.parts.find(p=>p.user===meId),n=daysTo(m.date);
   return`<button class="row" data-meet="${esc(m.id)}" style="${m.status==='open'&&mine&&!mine.done?rowTone({status:'open',due:m.date}):''}"><div class="l1"><span>ישיבת דיווחים ${esc(fmtD(m.date))}</span><span style="white-space:nowrap">${m.status==='cancelled'?'בוטלה':m.status==='closed'?'התקיימה':mine?(mine.done?'✓ סימנתי':n<0?'באיחור':n===0?'היום':n===1?'מחר':'בעוד '+n+' ימים'):''}</span></div>
   ${progress(m)}<div class="l2"><span>${m.patients.length} מטופלים</span>${m.remindOn?`<span>תזכורת ${esc(fmtD(m.remindOn))}</span>`:''}<span>נפתחה ע"י ${esc(uname(m.createdBy))}</span></div></button>`}
+const MR=()=>JSON.parse(JSON.stringify(meetReq||{requests:[],history:[]}));
+async function saveMR(x,action){try{await db.doc('letters/meetreq').set({type:'meetreq',requests:x.requests||[],history:(x.history||[]).concat(action?[{at:new Date().toISOString(),by:meId,a:action}]:[]).slice(-200)})}catch(e){msg='השמירה נכשלה, נסו שוב.';render()}}
 function renderMeetList(){const u=me(),all=Object.values(meetings).sort((a,b)=>a.date.localeCompare(b.date));
   const open=all.filter(m=>m.status==='open'&&(canMeet(u)||isHead(u)||m.parts.some(p=>p.user===meId))),past=all.filter(m=>m.status!=='open').reverse();
   app.innerHTML=header('ישיבות דיווחים')+`${canMeet(u)?`<button class="mbtn main" data-go="newmeet" style="width:100%">פתיחת ישיבת דיווחים<small>＋</small></button>`:''}
   <h3>ישיבות קרובות</h3>${open.map(meetRow).join('')||'<p class="empty">אין ישיבות פתוחות.</p>'}
-  ${past.length?`<h3>ישיבות קודמות</h3>${past.slice(0,20).map(meetRow).join('')}`:''}`}
+  ${(()=>{const R=MR(),mgr=canMeet(u),opens=all.filter(m=>m.status==='open');
+    return`<h3>בקשות לדיון (${R.requests.length})</h3><p class="s" style="color:var(--mute);margin-top:-6px">בקשה נשארת כאן עד שמשבצים אותה לישיבה או מבטלים אותה.</p>${R.requests.map((r,i)=>`<div class="part" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(r.name)}</b>${mgr||r.by===meId?`<button class="btn q" style="flex:none" data-rq-del="${i}">${mgr&&r.by!==meId?'ביטול':'הסרה'}</button>`:''}</div><div class="s">${esc(r.note)}</div><div class="s" style="color:var(--mute)">ביקש/ה ${esc(uname(r.by))} · ${esc(fmtT(r.at))}${r.back?' · הוחזר/ה מישיבה':''}</div>
+      ${mgr?(opens.length?`<div class="acts" style="margin-top:8px"><select data-rq-m="${i}" style="width:auto;flex:1">${opens.map(m=>`<option value="${esc(m.id)}">ישיבה ${esc(fmtD(m.date))}</option>`).join('')}</select><button class="btn ok" data-rq-ok="${i}">לשבץ</button></div>`:'<div class="s" style="color:var(--mute)">כדי לשבץ, פתחו קודם ישיבה.</div>'):''}</div>`).join('')||'<p class="empty">אין בקשות פתוחות.</p>'}
+    ${u.role!=='office'?`<form id="rqf" class="part" style="display:block;margin-top:10px"><b>בקשה להעלות מטופל לדיון</b><label for="rqn">מזהה מטופל</label><input id="rqn" maxlength="20" placeholder="שם פרטי ואות משפחה"><label for="rqc">מה הצורך בדיון? (חובה)</label><textarea id="rqc" rows="2" placeholder="למשל: התלבטות לגבי המשך טיפול"></textarea><div class="err" id="rqerr"></div><button class="btn" type="submit" style="margin-top:8px">שליחת בקשה</button></form>`:''}`})()}
+  ${past.length?`<h3>ישיבות קודמות</h3>${past.slice(0,20).map(meetRow).join('')}`:''}`;
+  const $=id=>document.getElementById(id),offIds=()=>Object.values(users).filter(v=>v.active!==false&&v.role==='office').map(v=>v.id);
+  if($('rqf'))$('rqf').onsubmit=async e=>{e.preventDefault();const name=$('rqn').value.trim(),note=$('rqc').value.trim(),er=$('rqerr');
+    if(!name){er.textContent='חסר מזהה מטופל.';return}if(/\d{5,}/.test(name)){er.textContent='רשמו רק שם פרטי ואות משפחה.';return}if(!note){er.textContent='כתבו בקצרה מה הצורך בדיון.';return}
+    const R=MR();if(R.requests.some(r=>r.name===name)){er.textContent='כבר יש בקשה פתוחה על המטופל הזה.';return}
+    R.requests.push({name,note,by:meId,at:new Date().toISOString()});await saveMR(R,'ביקש/ה לדון ב'+name);
+    for(const id of offIds())await notify(id,`${me().name} ביקש/ה להעלות את ${name} לדיון בישיבת דיווחים: ${note}`,'')};
+  app.querySelectorAll('[data-rq-ok]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.rqOk,mid=app.querySelector(`[data-rq-m="${i}"]`).value,m=meetings[mid];if(!m)return;const R=MR(),r=R.requests[i];
+    const x=JSON.parse(JSON.stringify(m));if(x.patients.includes(r.name)){msg=r.name+' כבר ברשימת הישיבה הזאת.';return render()}
+    x.patients=x.patients.concat([r.name]);x.fromReq={...(x.fromReq||{}),[r.name]:r};R.requests.splice(i,1);
+    await saveMeet(x,'שיבץ/ה לדיון את '+r.name+' (בקשה של '+uname(r.by)+')');await saveMR(R,'שיבץ/ה את '+r.name+' לישיבה של '+fmtD(x.date));
+    if(r.by!==meId)await notify(r.by,`${r.name} שובץ/ה לדיון בישיבה של ${fmtD(x.date)}`,x.id);
+    for(const p of x.parts.filter(p=>!p.done&&p.user!==r.by))await notify(p.user,`נוסף מטופל לישיבת הדיווחים ב-${fmtD(x.date)}: ${r.name}`,x.id)});
+  app.querySelectorAll('[data-rq-del]').forEach(b=>b.onclick=async()=>{const R=MR(),r=R.requests.splice(+b.dataset.rqDel,1)[0];await saveMR(R,(r.by===meId?'הסיר/ה את בקשתו/ה לדון ב':'ביטל/ה את הבקשה לדון ב')+r.name);
+    if(r.by!==meId)await notify(r.by,`הבקשה שלך להעלות את ${r.name} לדיון בוטלה ע"י ${me().name}`,'')});
+}
 function renderNewMeet(){if(!canMeet(me())){view='meet';return render()}
   const nameIn=v=>`<div class="acts pn" style="margin:6px 0;flex-wrap:nowrap"><input class="pname" maxlength="20" placeholder="שם פרטי ואות משפחה" value="${esc(v||'')}"><button type="button" class="btn q prm" aria-label="הסרה">✕</button></div>`;
   const st=meetStaff();
@@ -294,8 +315,6 @@ function renderMeeting(){const m=meetings[curM];if(!m){view='meet';return render
   ${selP&&m.patients.includes(selP)?(()=>{const g=v=>m.parts.filter(q=>(pdOf(q)[selP]||'')===v).map(q=>uname(q.user));const box=(t,c,a)=>`<div style="margin-top:8px"><b style="color:${c}">${t} (${a.length})</b><div class="s">${a.length?a.map(esc).join(', '):'אין'}</div></div>`;
     const fr=(m.fromReq||{})[selP];return`<div class="part" style="display:block;margin-top:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(selP)}</b>${fr&&mgr&&open?`<button class="btn q" style="flex:none" data-mreq-back="${esc(selP)}">החזרה לבקשות</button>`:''}</div>${fr?`<div class="s">בקשה לדיון של ${esc(uname(fr.by))}: ${esc(fr.note)}</div>`:''}${box('כתבו','var(--ok)',g('done'))}${box('סימנו "לא רלוונטי"','var(--mute)',g('na'))}${box('עוד לא סימנו','var(--late)',g(''))}</div>`})():''}
   ${mgr&&open?`<form id="mpf" style="display:flex;gap:8px;margin-top:8px"><input id="mpn" maxlength="20" placeholder="הוספת שם"><button class="btn q" type="submit">הוספה</button></form>`:''}
-  ${open||(m.requests||[]).length?`<h3>בקשות לדיון (${(m.requests||[]).length})</h3>${(m.requests||[]).map((r,i)=>`<div class="part" style="display:block"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(r.name)}</b><div class="acts" style="flex:none;flex-wrap:nowrap">${mgr&&open?`<button class="btn ok" data-mreq-ok="${i}">לשבץ</button>`:''}${open&&(mgr||r.by===meId)?`<button class="btn q" data-mreq-del="${i}">${mgr&&r.by!==meId?'ביטול':'הסרה'}</button>`:''}</div></div><div class="s">${esc(r.note)}</div><div class="s" style="color:var(--mute)">ביקש/ה ${esc(uname(r.by))} · ${esc(fmtT(r.at))}</div></div>`).join('')||'<p class="empty">אין בקשות לדיון.</p>'}
-  ${open&&u.role!=='office'?`<form id="mrqf" class="part" style="display:block;margin-top:10px"><b>בקשה להעלות מטופל לדיון</b><label for="mrqn">מזהה מטופל</label><input id="mrqn" maxlength="20" placeholder="שם פרטי ואות משפחה"><label for="mrqc">מה הצורך בדיון? (חובה)</label><textarea id="mrqc" rows="2" placeholder="למשל: התלבטות לגבי המשך טיפול"></textarea><div class="err" id="mrqerr"></div><button class="btn" type="submit" style="margin-top:8px">שליחת בקשה</button></form>`:''}`:''}
   <h3>מטפלים</h3>${progress(m)}${WRITING.map(d=>{const ps=m.parts.map((p,i)=>({p,i})).filter(o=>o.p.disc===d);if(!ps.length)return'';return`<div class="part" style="display:block"><b style="color:${DCOL[d]||'inherit'}">${esc(DISC[d])}</b><div class="dots" style="margin-top:6px">${ps.map(({p,i})=>`<span class="dot ${p.done?'d':''}" style="--dc:${DCOL[d]||'#6b7280'}">${p.done?'✓ ':''}${esc(uname(p.user))}${p.done?'':` ${pCount(m,p)}/${m.patients.length}`}</span>`).join('')}</div></div>`}).join('')}
   <div class="acts" style="margin-top:16px">${mgr&&open?`<button class="btn" id="mClose">הישיבה התקיימה, לסגור</button><button class="btn danger" id="mCancel">ביטול הישיבה</button>`:''}
   ${m.status==='closed'?`<span style="color:var(--ok);font-weight:700">הישיבה נסגרה ${esc(fmtT(m.closedAt))}</span>`:''}${m.status==='cancelled'?`<span style="color:var(--late);font-weight:700">הישיבה בוטלה ${esc(fmtT(m.cancelledAt))}</span>`:''}
@@ -309,18 +328,8 @@ function renderMeeting(){const m=meetings[curM];if(!m){view='meet';return render
   if($('mremS'))$('mremS').onclick=async()=>{const v=$('mremE').value||null,x=M();if((x.remindOn||null)===v)return;if(v&&v>x.date){msg='תאריך התזכורת אחרי הישיבה.';return render()}x.remindOn=v;await saveMeet(x,v?'קבע/ה תזכורת ל-'+fmtD(v):'הסיר/ה את התזכורת הנוספת');
     if(v)for(const p of x.parts.filter(p=>!p.done))await notify(p.user,`ישיבת דיווחים ב-${fmtD(x.date)}: נקבעה תזכורת נוספת ל-${fmtD(v)}`,x.id)};
   const offIds=()=>Object.values(users).filter(v=>v.active!==false&&v.role==='office').map(v=>v.id);
-  if($('mrqf'))$('mrqf').onsubmit=async e=>{e.preventDefault();const name=$('mrqn').value.trim(),note=$('mrqc').value.trim(),er=$('mrqerr');
-    if(!name){er.textContent='חסר מזהה מטופל.';return}if(/\d{5,}/.test(name)){er.textContent='רשמו רק שם פרטי ואות משפחה.';return}if(!note){er.textContent='כתבו בקצרה מה הצורך בדיון.';return}
-    const x=M();if(x.patients.includes(name)){er.textContent='המטופל כבר ברשימת הישיבה.';return}if((x.requests||[]).some(r=>r.name===name)){er.textContent='כבר יש בקשה לדיון על המטופל הזה.';return}
-    x.requests=(x.requests||[]).concat([{name,note,by:meId,at:new Date().toISOString()}]);await saveMeet(x,'ביקש/ה לדון ב'+name);
-    for(const id of offIds())await notify(id,`${me().name} ביקש/ה להעלות את ${name} לדיון בישיבה של ${fmtD(x.date)}: ${note}`,x.id)};
-  app.querySelectorAll('[data-mreq-ok]').forEach(b=>b.onclick=async()=>{const x=M(),r=x.requests.splice(+b.dataset.mreqOk,1)[0];if(!x.patients.includes(r.name))x.patients=x.patients.concat([r.name]);x.fromReq={...(x.fromReq||{}),[r.name]:r};
-    await saveMeet(x,'שיבץ/ה לדיון את '+r.name+' (בקשה של '+uname(r.by)+')');if(r.by!==meId)await notify(r.by,`${r.name} שובץ/ה לדיון בישיבה של ${fmtD(x.date)}`,x.id);
-    for(const p of x.parts.filter(p=>!p.done&&p.user!==r.by))await notify(p.user,`נוסף מטופל לישיבת הדיווחים ב-${fmtD(x.date)}: ${r.name}`,x.id)});
-  app.querySelectorAll('[data-mreq-del]').forEach(b=>b.onclick=async()=>{const x=M(),r=x.requests.splice(+b.dataset.mreqDel,1)[0];await saveMeet(x,(r.by===meId?'הסיר/ה את בקשתו/ה לדון ב':'ביטל/ה את הבקשה לדון ב')+r.name);
-    if(r.by!==meId)await notify(r.by,`הבקשה שלך לדון ב${r.name} בישיבה של ${fmtD(x.date)} בוטלה ע"י ${me().name}`,x.id)});
   app.querySelectorAll('[data-mreq-back]').forEach(b=>b.onclick=async()=>{const x=M(),n=b.dataset.mreqBack,r=(x.fromReq||{})[n];if(!r)return;x.patients=x.patients.filter(p=>p!==n);x.parts.forEach(p=>{if(p.pd)delete p.pd[n]});delete x.fromReq[n];
-    if(!(x.requests||[]).some(q=>q.name===n))x.requests=(x.requests||[]).concat([r]);selP=null;await saveMeet(x,'החזיר/ה את '+n+' לבקשות לדיון')});
+    selP=null;await saveMeet(x,'החזיר/ה את '+n+' לבקשות לדיון');const R=MR();if(!R.requests.some(q=>q.name===n)){R.requests.push({...r,back:true});await saveMR(R,'החזיר/ה את '+n+' מהישיבה של '+fmtD(x.date))}});
   if($('mpf'))$('mpf').onsubmit=async e=>{e.preventDefault();const v=$('mpn').value.trim();if(!v)return;if(/\d{5,}/.test(v)){msg='רשמו רק שם פרטי ואות משפחה.';return render()}const x=M();if(x.patients.includes(v)){msg='השם כבר ברשימה.';return render()}x.patients=x.patients.concat([v]);await saveMeet(x,'הוסיף/ה מטופל: '+v);
     for(const p of x.parts.filter(p=>!p.done))await notify(p.user,`נוסף מטופל לישיבת הדיווחים ב-${fmtD(x.date)}: ${v}`,x.id)};
   if($('mClose'))$('mClose').onclick=async()=>{const x=M();x.status='closed';x.closedAt=new Date().toISOString();await saveMeet(x,'סגר/ה את הישיבה')};
@@ -611,7 +620,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-12-01.0907';
+const APP_VERSION='2026-12-01.0912';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
@@ -652,7 +661,7 @@ let lastMe=meId;
   try{if(!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.projectId)throw 0;firebase.initializeApp(FIREBASE_CONFIG);await firebase.auth().signInAnonymously();db=firebase.firestore()}catch(e){db=null}
   if(!db){clearTimeout(timer);loadErr='אין חיבור למסד הנתונים. בדקו את הגדרות Firebase.';return render()}
   try{const u=await db.collection('users').limit(1).get();if(u.empty)await seed()}catch(e){}
-  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);subNotifs();if(!drList||!drList.seeded)seedDr();const SK={s1:'סיכום הערכות',s2:'בקשה להמשך טיפול',s3:'סיכום טיפול',s4:'מכתב ביניים',s5:'סיכום טיפול'};Object.values(letters).filter(l=>l.sample&&!l.kind&&SK[l.id]).forEach(l=>db.doc('letters/'+l.id).update({kind:SK[l.id]}).catch(()=>{}));if(!drHist['drhist-sample'])seedDrHist()}};
+  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);subNotifs();if(!drList||!drList.seeded)seedDr();const SK={s1:'סיכום הערכות',s2:'בקשה להמשך טיפול',s3:'סיכום טיפול',s4:'מכתב ביניים',s5:'סיכום טיפול'};Object.values(letters).filter(l=>l.sample&&!l.kind&&SK[l.id]).forEach(l=>db.doc('letters/'+l.id).update({kind:SK[l.id]}).catch(()=>{}));if(!drHist['drhist-sample'])seedDrHist();const old=Object.values(meetings).filter(m=>(m.requests||[]).length);if(old.length){const R=MR();old.forEach(m=>{m.requests.forEach(r=>{if(!R.requests.some(q=>q.name===r.name))R.requests.push(r)});db.doc('letters/'+m.id).update({requests:[]}).catch(()=>{})});saveMR(R,'העברת בקשות לרשימה הכללית')}}};
   function seedDrHist(){const now=Date.now(),D=n=>new Date(now+n*864e5).toISOString().slice(0,10),off=Object.values(users).find(u=>u.role==='office')?.id||'u-alina';
     db.doc('letters/drhist-sample').set({type:'drhist',sample:true,date:D(-10),closedAt:D(-10)+'T14:30:00.000Z',closedBy:off,scheduled:[
       {name:'שרה מ.',note:'מעקב אחרי אירוע מוחי, התאמת טיפול תרופתי',by:off,at:D(-16)+'T09:00:00.000Z'},
@@ -665,7 +674,7 @@ let lastMe=meId;
     const mg=(a,b)=>(a||[]).concat(b.filter(p=>!(a||[]).some(q=>q.name===p.name)));
     db.doc('letters/drlist').set({type:'doctor',seeded:true,date:X.date||new Date(now+4*864e5).toISOString().slice(0,10),scheduled:mg(X.scheduled,S),recommended:mg(X.recommended,R),history:(X.history||[]).concat([{at:new Date().toISOString(),by:off,a:'נוספו נתוני דוגמה'}])}).catch(()=>{})}
   db.collection('users').onSnapshot(s=>{users={};s.docs.forEach(d=>users[d.id]={id:d.id,...d.data()});got.u=true;done();render()},e=>{loadErr='טעינת המשתמשים נכשלה.';render()});
-  db.collection('letters').onSnapshot(s=>{letters={};meetings={};drList=null;drHist={};s.docs.forEach(d=>{const x=d.data();if(x.type==='drhist'){drHist[d.id]={id:d.id,...x,scheduled:x.scheduled||[]};return}if(x.type==='doctor'){drList={id:d.id,...x,scheduled:x.scheduled||[],recommended:x.recommended||[]};return}if(x.type==='meeting'){meetings[d.id]={id:d.id,...x,parts:x.parts||[],patients:x.patients||[]};return}letters[d.id]={id:d.id,...x,parts:x.parts||[]}});got.l=true;done();render()},e=>{loadErr='טעינת המכתבים נכשלה.';render()});
+  db.collection('letters').onSnapshot(s=>{letters={};meetings={};meetReq=null;drList=null;drHist={};s.docs.forEach(d=>{const x=d.data();if(x.type==='meetreq'){meetReq={id:d.id,...x,requests:x.requests||[]};return}if(x.type==='drhist'){drHist[d.id]={id:d.id,...x,scheduled:x.scheduled||[]};return}if(x.type==='doctor'){drList={id:d.id,...x,scheduled:x.scheduled||[],recommended:x.recommended||[]};return}if(x.type==='meeting'){meetings[d.id]={id:d.id,...x,parts:x.parts||[],patients:x.patients||[]};return}letters[d.id]={id:d.id,...x,parts:x.parts||[]}});got.l=true;done();render()},e=>{loadErr='טעינת המכתבים נכשלה.';render()});
   setInterval(()=>{if(meId!==lastMe){lastMe=meId;if(ready)subNotifs()}},500);
   render();
 })();
