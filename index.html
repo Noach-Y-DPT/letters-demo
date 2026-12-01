@@ -118,6 +118,15 @@ label{display:block;font-weight:600;margin:14px 0 6px}
 .kpi b{display:block;font-family:Heebo,sans-serif;font-size:clamp(26px,6vw,34px);line-height:1.1}
 .kpi span{color:var(--mute);font-size:14px}
 .kpi.bad b{color:var(--late)}
+.ksub{font-weight:700;color:var(--ink);font-size:15px;margin:2px 0 4px}
+.pchips{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:8px 0 6px}
+.pchip{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1.5px solid var(--line);border-radius:10px;font-size:14px;font-weight:600;color:var(--ink);background:var(--card)}
+.pchip i,.lp .ck{display:inline-grid;place-items:center;width:20px;height:20px;flex:none;border:2px solid var(--mute);border-radius:6px;font-style:normal;font-size:14px;line-height:1;color:#fff}
+.pchip.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,var(--card))}
+.pchip.on i,.lp.on .ck{background:var(--ok);border-color:var(--ok)}
+.lp .ck{margin-inline-end:8px;vertical-align:-4px}
+.lp{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+.lp.on{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 8%,var(--card))}
 .sec{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:17px;cursor:pointer;text-align:right}
 .sec.on{border-color:var(--teal)}
 .sec .cnt{display:flex;align-items:center;gap:10px;flex:none}
@@ -421,7 +430,7 @@ function renderMenu(){
 function progress(l){const d=l.parts.filter(p=>p.done).length,t=l.parts.length;return`<div class="prog"><i><b style="width:${t?Math.round(100*d/t):0}%"></b></i>${d} מתוך ${t} סימנו</div>`}
 function letterRow(l){
   return`<button class="row" data-open="${esc(l.id)}" style="${rowTone(l)}"><div class="l1"><span>${esc(l.patient)}${l.sample?' <small style="color:var(--mute);font-weight:400">(דוגמה)</small>':''}</span><span style="white-space:nowrap" class="${l.status==='open'&&daysTo(l.due)<0?'late':''}">${l.status==='open'?esc(dueLabel(l)):l.status==='office'?'במשרד':l.status==='cancelled'?'בוטל':'נשלח'}</span></div>
-  <div>${ktag(l)}</div><div class="dots">${l.parts.map(p=>`<span class="dot ${p.done?'d':''}" style="--dc:${DCOL[p.disc]||'#6b7280'}">${p.done?'✓ ':''}${esc(DISC[p.disc])}${l.parts.filter(q=>q.disc===p.disc).length>1?' · '+esc(uname(p.user)):''}</span>`).join('')}</div>
+  ${KIND(l)?`<div class="ksub">${esc(KIND(l))}</div>`:''}<div class="pchips">${l.parts.map(p=>`<span class="pchip ${p.done?'on':''}"><i>${p.done?'✓':''}</i>${esc(DISC[p.disc])}${l.parts.filter(q=>q.disc===p.disc).length>1?' · '+esc(uname(p.user)):''}</span>`).join('')}</div>
   ${progress(l)}<div class="l2"><span>נפתח ${esc(fmtD(l.createdAt.slice(0,10)))}</span><span>יעד ${esc(fmtD(l.due))}</span>${hasNew(l)?'<span class="new">● הערה חדשה</span>':''}</div></button>`;
 }
 let flt={q:'',d:''};
@@ -481,11 +490,11 @@ function renderLetter(){
   const seen={...(u.seen||{})};const lastC=(l.comments||[]).slice(-1)[0];
   if(lastC&&lastC.at>(seen[l.id]||'')){seen[l.id]=lastC.at;db.doc('users/'+meId).update({seen}).catch(()=>{})}
   const stepN=['כתיבה','כולם סיימו','נשלח למשרד','המכתב נשלח'];
-  app.innerHTML=header(l.patient)+`<div style="margin-top:-6px">${ktag(l)}</div><div class="l2" style="color:var(--mute)">נפתח ע"י ${esc(uname(l.createdBy))} ב-${esc(fmtT(l.createdAt))}${l.remind?` · תזכורת אחרי ${l.remind} ימים`:''}</div>
+  app.innerHTML=header(l.patient)+`${KIND(l)?`<div class="ksub" style="font-size:19px;margin:-8px 0 6px">${esc(KIND(l))}</div>`:''}<div class="l2" style="color:var(--mute)">נפתח ע"י ${esc(uname(l.createdBy))} ב-${esc(fmtT(l.createdAt))}${l.remind?` · תזכורת אחרי ${l.remind} ימים`:''}</div>
   <div class="steps">${stepN.map((s,i)=>`<div class="step ${i<st||st===3?'done':i===st?'on':''}">${s}</div>`).join('')}</div>
   <div class="part"><div><b>תאריך יעד:</b> ${esc(fmtD(l.due))} ${l.status==='open'?'· '+esc(dueLabel(l)):''}</div>${head&&LIVE(l)?`<div class="acts"><input type="date" id="ldue" value="${esc(l.due)}" style="width:auto"><button class="btn q" id="sdue">עדכון</button></div>`:''}</div>
   ${LIVE(l)?`<div class="acts" style="margin-top:12px"><a class="btn wa" href="${esc(waLink(l))}" target="_blank" rel="noopener">שיתוף בוואטסאפ</a><button class="btn q" id="myRemB">⏰ תזכורת לעצמי</button></div><div id="myRemBox"></div>${(u.myRem||[]).filter(r=>r.letterId===l.id).sort((a,b)=>a.at.localeCompare(b.at)).map(r=>`<div class="notif" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>⏰ תזכורת ב-${esc(fmtT(r.at))}${r.note?' · '+esc(r.note):''}</span><button class="link" data-rmrem="${esc(r.id)}">ביטול</button></div>`).join('')}`:''}
-  <h3>חלקי המכתב</h3>${progress(l)}${l.parts.map((p,i)=>`<div class="part"><div><b>${esc(DISC[p.disc])}</b> · ${esc(uname(p.user))}<div class="s">${p.done?`✓ בוצע ${esc(fmtT(p.doneAt))}${p.doneBy&&p.doneBy!==p.user?' ע"י '+esc(uname(p.doneBy)):''}`:'ממתין'}</div></div>
+  <h3>חלקי המכתב</h3>${progress(l)}${l.parts.map((p,i)=>`<div class="part lp ${p.done?'on':''}"><div><b><i class="ck">${p.done?'✓':''}</i>${esc(DISC[p.disc])}</b> · ${esc(uname(p.user))}<div class="s">${p.done?`✓ בוצע ${esc(fmtT(p.doneAt))}${p.doneBy&&p.doneBy!==p.user?' ע"י '+esc(uname(p.doneBy)):''}`:'ממתין'}</div></div>
     <div class="acts">${l.status==='open'&&!p.done&&(p.user===meId||head)?`<button class="btn ok" data-done="${i}">ביצעתי</button>`:''}${l.status==='open'&&p.done&&canUndoPart(u,p)?`<button class="btn danger" data-undo="${i}">ביטול סימון</button>`:''}</div></div>`).join('')}
   ${l.status==='open'&&u.role!=='office'&&(amPart||head||u.admin||l.createdBy===meId)?`<div class="acts" style="margin-top:8px"><button class="btn q" id="addP">+ הוספת משתתפים</button></div><div id="addBox"></div>`:''}
   <div class="acts" style="margin-top:16px">
@@ -645,7 +654,7 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-12-01.0922';
+const APP_VERSION='2026-12-01.0937';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
