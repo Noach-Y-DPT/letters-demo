@@ -424,7 +424,7 @@ function renderMenu(){
   app.innerHTML=header('שלום '+u.name)+`<div class="menu">
   ${u.role!=='office'?`<button class="mbtn main" data-go="new">פתיחת מכתב חדש<small>＋</small></button>`:''}
   <div class="tiles">${tile('mine','המכתבים שלי',m.a.length?(u.role==='office'?'ממתינים לשליחה':'ממתינים לי'):'אין ממתינים',m.a.length)}${tile('notifs','התראות',un?'חדשות':'אין חדשות',un)}${(()=>{const D=DRD(),nd=D.date?daysTo(D.date):null;return tile('doctor','רשימה לרופא שיקום',D.date&&nd>=0?'מפגש '+fmtD(D.date)+' · '+D.scheduled.length+' משובצים':D.recommended.length+' מומלצים',drNew()?'חדש':0)})()}${tile('meet','ישיבות דיווחים',myMeet?'דוחות ממתינים לי':canMeet(u)?(openMeet?openMeet+' פתוחות':'פתיחת ישיבה'):'אין ממתינים',myMeet)}${u.admin||(u.heads||[]).length?tile('dash','לוח מנהלים',late?'באיחור':'סטטיסטיקות',late):''}${tile('history','היסטוריה',Object.values(letters).filter(l=>l.status==='closed').length+' נסגרו')}${tile('settings','הגדרות',u.admin||(u.heads||[]).length?'משתמשים ופרטים':'פרטים אישיים')}</div></div>
-  <p class="note">${typeof APP_VERSION!=='undefined'?`<span style="float:left;opacity:.7">גרסה ${esc(APP_VERSION.slice(5).replace('.',' '))}</span>`:''}גרסת הדגמה: התראות מופיעות בתוך האפליקציה בלבד. התראה קופצת בטלפון תתווסף בגרסה על Microsoft 365.</p>`;
+  <p class="note">${typeof APP_VERSION!=='undefined'?`<span style="float:left;opacity:.7">גרסה ${esc(APP_VERSION.slice(5).replace('.',' '))}</span>`:''}גרסת הדגמה. התראה קופצת בטלפון: מפעילים בהגדרות.</p>`;
 }
 
 function progress(l){const d=l.parts.filter(p=>p.done).length,t=l.parts.length;return`<div class="prog"><i><b style="width:${t?Math.round(100*d/t):0}%"></b></i>${d} מתוך ${t} סימנו</div>`}
@@ -605,7 +605,7 @@ function renderSettings(){
   const u=me(),discs=u.admin?Object.keys(DISC):(u.heads||[]),manage=discs.length>0;
   const list=Object.values(users).filter(x=>discs.includes(x.disc)).sort((a,b)=>(a.disc+a.name).localeCompare(b.disc+b.name,'he'));
   app.innerHTML=header('הגדרות')+`<h3>הפרטים שלי</h3><div class="grid2"><div><label for="sn">שם</label><input id="sn" value="${esc(u.name)}"></div><div><label for="sp">טלפון</label><input id="sp" inputmode="tel" value="${esc(u.phone)}"></div></div>
-  <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="spush" style="width:auto" ${u.push!==false?'checked':''}> התראה קופצת בטלפון (תפעל בגרסה על Microsoft 365)</label>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="spush" style="width:auto" ${u.push!==false?'checked':''}> התראה קופצת בטלפון</label>${pushOk()?(Notification.permission==='denied'?'<p class="note">ההתראות חסומות בהגדרות הטלפון. כדי לקבל אותן צריך לאפשר אותן שם.</p>':''):'<p class="note">בטלפון הזה אין עדיין התראות קופצות. באייפון הן פועלות רק אחרי "הוספה למסך הבית" ופתיחה משם.</p>'}${pushOk()&&Notification.permission==='granted'&&u.push!==false?'<button class="link" id="ptest">שליחת התראת ניסיון לטלפון הזה</button>':''}
   <button class="btn q" id="ssave" style="margin-top:10px">שמירת הפרטים</button>
   <h3>תצוגה</h3><div class="seg" id="theme">${[['','אוטומטי'],['light','בהיר'],['dark','כהה']].map(([v,t])=>`<button data-th="${v}" class="${(document.documentElement.dataset.theme||'')===v?'on':''}">${t}</button>`).join('')}</div>
   <p class="note" style="margin-top:8px">להתקנה בטלפון: באייפון, שיתוף ← "הוספה למסך הבית". באנדרואיד, תפריט הדפדפן ← "התקנת אפליקציה".</p>
@@ -615,7 +615,9 @@ function renderSettings(){
   <div><label for="ar">תפקיד</label><select id="ar"><option value="staff">מטפל/ת</option>${u.admin?'<option value="head">ראש תחום</option><option value="office">מנהלת משרד</option><option value="director">מנהלת שיקום</option>':''}</select></div></div>
   <div class="err" id="aerr"></div><button class="btn" style="margin-top:12px" type="submit">הוספה</button></form>`:''}
   ${Object.values(letters).some(l=>l.sample)&&u.admin?`<h3>נתוני דוגמה</h3><button class="btn danger" id="clr">מחיקת מכתבי הדוגמה</button>`:''}`;
-  document.getElementById('ssave').onclick=async()=>{const n=document.getElementById('sn').value.trim(),p=document.getElementById('sp').value.trim();if(!n||!digits(p)){msg='שם וטלפון הם שדות חובה.';return render()}msg='';await db.doc('users/'+meId).update({name:n,phone:p,push:document.getElementById('spush').checked}).catch(()=>{msg='השמירה נכשלה.';render()})};
+  document.getElementById('ssave').onclick=async()=>{const n=document.getElementById('sn').value.trim(),p=document.getElementById('sp').value.trim();if(!n||!digits(p)){msg='שם וטלפון הם שדות חובה.';return render()}msg='';const on=document.getElementById('spush').checked;await db.doc('users/'+meId).update({name:n,phone:p,push:on}).catch(()=>{msg='השמירה נכשלה.';render()});
+    if(on){const r=await pushSub(true).catch(()=>'err');if(r==='denied')msg='כדי לקבל התראות צריך לאשר אותן בטלפון.';else if(r==='err')msg='ההרשמה להתראות נכשלה, נסו שוב.';if(r!=='ok'&&r!=='unsupported')render()}else await pushUnsub()};
+  const pt=document.getElementById('ptest');if(pt)pt.onclick=async()=>{pt.disabled=true;try{const reg=await navigator.serviceWorker.ready,s=await reg.pushManager.getSubscription();if(!s)throw 0;await fetch(PUSH_URL+'/test',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({endpoint:s.endpoint})});pt.textContent='נשלחה התראת ניסיון'}catch(e){pt.textContent='השליחה נכשלה. שמרו שוב את הפרטים ונסו שוב.'}};
   app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const v=b.dataset.th;if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;store.set('letters_theme',v||null);renderSettings()});
   app.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{editId=editId===b.dataset.edit?null:b.dataset.edit;renderSettings()});
   const ef=document.getElementById('ef');if(ef){document.getElementById('ecan').onclick=()=>{editId=null;renderSettings()};
@@ -654,7 +656,24 @@ async function seed(){
   await b.commit();
 }
 
-const APP_VERSION='2026-12-01.0939';
+// התראות קופצות בטלפון: כתובת השירות ב-Cloudflare (letters-push)
+const PUSH_URL='https://letters-push.yochayn.workers.dev';
+const pushOk=()=>!!PUSH_URL&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function pushSub(ask){if(!pushOk()||!meId)return'unsupported';
+  if(Notification.permission!=='granted'){if(!ask)return'off';if(await Notification.requestPermission()!=='granted')return'denied'}
+  const reg=await navigator.serviceWorker.ready,{publicKey}=await (await fetch(PUSH_URL+'/vapid')).json();
+  let s=await reg.pushManager.getSubscription();
+  if(s&&s.options.applicationServerKey&&b64u(s.options.applicationServerKey)!==publicKey){await s.unsubscribe();s=null}
+  if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:unb64u(publicKey)});
+  const k=meId+'|'+s.endpoint;if(ask||store.get('letters_push')!==k){const r=await fetch(PUSH_URL+'/subscribe',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({user:meId,sub:s.toJSON(),key:publicKey})});if(!r.ok)throw 0;store.set('letters_push',k)}
+  return'ok'}
+async function pushUnsub(){if(!pushOk())return;try{const reg=await navigator.serviceWorker.ready,s=await reg.pushManager.getSubscription();if(s){await fetch(PUSH_URL+'/unsubscribe',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({endpoint:s.endpoint})}).catch(()=>{});await s.unsubscribe()}}catch(e){}store.set('letters_push',null)}
+function pushSync(){const u=me();if(u&&u.push!==false)pushSub(false).catch(()=>{})}
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open==='notifs'&&meId){view='notifs';msg='';render()}});
+if(new URLSearchParams(location.search).get('open')==='notifs'){view='notifs';history.replaceState(null,'',location.pathname)}
+const APP_VERSION='2026-12-14.1937';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
@@ -695,7 +714,7 @@ let lastMe=meId;
   try{if(!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.projectId)throw 0;firebase.initializeApp(FIREBASE_CONFIG);await firebase.auth().signInAnonymously();db=firebase.firestore()}catch(e){db=null}
   if(!db){clearTimeout(timer);loadErr='אין חיבור למסד הנתונים. בדקו את הגדרות Firebase.';return render()}
   try{const u=await db.collection('users').limit(1).get();if(u.empty)await seed()}catch(e){}
-  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);subNotifs();if(!drList||!drList.seeded)seedDr();const SK={s1:'סיכום הערכות',s2:'בקשה להמשך טיפול',s3:'סיכום טיפול',s4:'מכתב ביניים',s5:'סיכום טיפול'};Object.values(letters).filter(l=>l.sample&&!l.kind&&SK[l.id]).forEach(l=>db.doc('letters/'+l.id).update({kind:SK[l.id]}).catch(()=>{}));if(!drHist['drhist-sample'])seedDrHist();if(!letters.s6){const now=Date.now(),T=(d,h)=>new Date(now+d*864e5).toISOString().slice(0,10)+'T'+String(h).padStart(2,'0')+':00:00.000Z',D=d=>new Date(now+d*864e5).toISOString().slice(0,10),P=(disc,u,d)=>({disc,user:'u-'+u,done:true,doneAt:T(d,10),doneBy:'u-'+u}),off=Object.values(users).find(u=>u.role==='office')?.id||'u-alina';
+  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);subNotifs();pushSync();if(!drList||!drList.seeded)seedDr();const SK={s1:'סיכום הערכות',s2:'בקשה להמשך טיפול',s3:'סיכום טיפול',s4:'מכתב ביניים',s5:'סיכום טיפול'};Object.values(letters).filter(l=>l.sample&&!l.kind&&SK[l.id]).forEach(l=>db.doc('letters/'+l.id).update({kind:SK[l.id]}).catch(()=>{}));if(!drHist['drhist-sample'])seedDrHist();if(!letters.s6){const now=Date.now(),T=(d,h)=>new Date(now+d*864e5).toISOString().slice(0,10)+'T'+String(h).padStart(2,'0')+':00:00.000Z',D=d=>new Date(now+d*864e5).toISOString().slice(0,10),P=(disc,u,d)=>({disc,user:'u-'+u,done:true,doneAt:T(d,10),doneBy:'u-'+u}),off=Object.values(users).find(u=>u.role==='office')?.id||'u-alina';
     const C={s6:{patient:'יעקב ד.',kind:'סיכום הערכות',createdBy:'u-ilana',createdAt:T(-30,9),due:D(-23),parts:[P('pt','ilana',-27),P('ot','gal',-25),P('slp','batya',-24)]},s7:{patient:'מרים ש.',kind:'בקשה להמשך טיפול',createdBy:'u-yochai',createdAt:T(-21,9),due:D(-14),parts:[P('pt','yochai',-19),P('psy','liat',-17),P('sw','hila',-16)]}};
     Object.entries(C).forEach(([id,l])=>{const off1=l.parts.reduce((m,p)=>p.doneAt>m?p.doneAt:m,'');db.doc('letters/'+id).set({...l,sample:true,remind:null,status:'closed',officeAt:off1,officeBy:l.createdBy,sentAt:new Date(new Date(off1).getTime()+864e5).toISOString(),sentBy:off,comments:[],history:[{at:l.createdAt,by:l.createdBy,a:'פתח/ה את המכתב'}]}).catch(()=>{})})}const old=Object.values(meetings).filter(m=>(m.requests||[]).length);if(old.length){const R=MR();old.forEach(m=>{m.requests.forEach(r=>{if(!R.requests.some(q=>q.name===r.name))R.requests.push(r)});db.doc('letters/'+m.id).update({requests:[]}).catch(()=>{})});saveMR(R,'העברת בקשות לרשימה הכללית')}}};
   function seedDrHist(){const now=Date.now(),D=n=>new Date(now+n*864e5).toISOString().slice(0,10),off=Object.values(users).find(u=>u.role==='office')?.id||'u-alina';
@@ -711,7 +730,7 @@ let lastMe=meId;
     db.doc('letters/drlist').set({type:'doctor',seeded:true,date:X.date||new Date(now+4*864e5).toISOString().slice(0,10),scheduled:mg(X.scheduled,S),recommended:mg(X.recommended,R),history:(X.history||[]).concat([{at:new Date().toISOString(),by:off,a:'נוספו נתוני דוגמה'}])}).catch(()=>{})}
   db.collection('users').onSnapshot(s=>{users={};s.docs.forEach(d=>users[d.id]={id:d.id,...d.data()});got.u=true;done();render()},e=>{loadErr='טעינת המשתמשים נכשלה.';render()});
   db.collection('letters').onSnapshot(s=>{letters={};meetings={};meetReq=null;drList=null;drHist={};s.docs.forEach(d=>{const x=d.data();if(x.type==='meetreq'){meetReq={id:d.id,...x,requests:x.requests||[]};return}if(x.type==='drhist'){drHist[d.id]={id:d.id,...x,scheduled:x.scheduled||[]};return}if(x.type==='doctor'){drList={id:d.id,...x,scheduled:x.scheduled||[],recommended:x.recommended||[]};return}if(x.type==='meeting'){meetings[d.id]={id:d.id,...x,parts:x.parts||[],patients:x.patients||[]};return}letters[d.id]={id:d.id,...x,parts:x.parts||[]}});got.l=true;done();render()},e=>{loadErr='טעינת המכתבים נכשלה.';render()});
-  setInterval(()=>{if(meId!==lastMe){lastMe=meId;if(ready)subNotifs()}},500);
+  setInterval(()=>{if(meId!==lastMe){lastMe=meId;if(ready){subNotifs();pushSync()}}},500);
   render();
 })();
 }
