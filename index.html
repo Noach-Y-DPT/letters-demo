@@ -673,7 +673,7 @@ async function pushUnsub(){if(!pushOk())return;try{const reg=await navigator.ser
 function pushSync(){const u=me();if(u&&u.push!==false)pushSub(false).catch(()=>{})}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open==='notifs'&&meId){view='notifs';msg='';render()}});
 if(new URLSearchParams(location.search).get('open')==='notifs'){view='notifs';history.replaceState(null,'',location.pathname)}
-const APP_VERSION='2026-12-14.1937';
+const APP_VERSION='2026-12-14.2000';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
