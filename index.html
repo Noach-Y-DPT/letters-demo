@@ -232,21 +232,52 @@ guard();
 const BRAND='<div class="brand"><div class="lockup"><img class="lg-l" src="logo.png" alt="אוניברסיטת אריאל בשומרון"><img class="lg-d" src="logo-dark.png" alt="אוניברסיטת אריאל בשומרון"><svg class="slash" viewBox="0 0 20 40" aria-hidden="true"><path d="M1 1 L19 39"/></svg><span class="unit">מרכז<br>השיקום</span></div></div>';
 function header(title){const u=me();return BRAND+`<div class="top"><div>${view!=='menu'?'<button class="link" data-go="menu">→ לתפריט</button>':''}<h2 style="margin:4px 0 0">${esc(title)}</h2></div><div class="who">${view!=='menu'?esc(u.name)+' · ':''}${esc(ROLE[u.role]||'')}${u.disc&&DISC[u.disc]&&u.role!=='office'&&u.role!=='director'?' '+esc(DISC[u.disc]):''}<br><button class="link" id="logout">יציאה</button></div></div>${msg?`<p class="err">${esc(msg)}</p>`:''}`}
 
+// ---- כניסה: מייל + טלפון. בפעם הראשונה בכל מכשיר נשלח קישור למייל (Firebase email link) ----
+const normEmail=e=>String(e||'').trim().toLowerCase(),okEmail=e=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+let authEmail=null,loginStep=null;// loginStep: null | {sent:email} | {finish:true}
+function authOk(u){return!u?.email||normEmail(u.email)===authEmail}
+function authErr(c){return{'auth/unauthorized-continue-uri':'כתובת האתר עוד לא אושרה ב-Firebase (Authorized domains).','auth/operation-not-allowed':'הכניסה בקישור למייל עוד לא הופעלה ב-Firebase.','auth/quota-exceeded':'הגענו למכסת המיילים היומית. נסו שוב מחר.','auth/invalid-action-code':'הקישור כבר נוצל או שפג תוקפו. בקשו קישור חדש.','auth/expired-action-code':'פג תוקף הקישור. בקשו קישור חדש.','auth/invalid-email':'כתובת המייל לא תקינה, או שאינה הכתובת שאליה נשלח הקישור.','auth/too-many-requests':'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.','auth/network-request-failed':'אין חיבור לרשת.'}[c]||'הפעולה נכשלה, נסו שוב.'}
+function enter(id){meId=id;store.set('letters_me',id);store.set('letters_pending',null);loginStep=null;lastAct=0;touch();view='menu';msg='';render()}
+async function finishLink(email,href){const pend=JSON.parse(store.get('letters_pending')||'null');
+  await firebase.auth().signInWithEmailLink(email,href);authEmail=normEmail(firebase.auth().currentUser?.email);
+  if(location.search.includes('oobCode'))history.replaceState(null,'',location.pathname);
+  const u=pend&&normEmail(pend.email)===authEmail&&users[pend.id];if(u&&authOk(u))return enter(u.id);
+  store.set('letters_pending',null);loginStep=null;msg='המייל אומת. הזינו את מספר הטלפון כדי להיכנס.';store.set('letters_email',authEmail);render()}
 function renderLogin(){
-  const list=Object.values(users).filter(u=>u.active!==false).sort((a,b)=>a.name.localeCompare(b.name,'he'));
-  const tabs=['#2340d8','#12854f','#d9731a','#8a3ffc','#c8321e','#0e8fa3'];
-  app.innerHTML=`<div class="login">
-  ${BRAND}
-  <p class="tagline">מעקב אחרי ביצוע מכתבי הערכות, בקשות להמשך ומכתבי סיכום</p>
-  <form id="lf"><label for="lu">שם פרטי</label><input id="lu" autocomplete="given-name" placeholder="השם הפרטי שלך">
+  const list=Object.values(users).filter(u=>u.active!==false);
+  const legacy=loginStep&&loginStep.legacy;
+  let body;
+  if(loginStep&&loginStep.sent)body=`<div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px"><p style="margin:0 0 8px;font-weight:600">שלחנו קישור כניסה אל ${esc(loginStep.sent)}</p>
+    <p class="note" style="margin-top:0">פתחו את המייל במכשיר הזה ולחצו על הקישור. זה נדרש רק בפעם הראשונה בכל מכשיר. אם המייל לא מגיע תוך דקה, בדקו בתיקיית הספאם.</p>
+    <label for="lk">באייפון, אם התקנתם את האפליקציה במסך הבית: העתיקו את הקישור מהמייל והדביקו כאן</label><input id="lk" dir="ltr" inputmode="url" placeholder="https://...">
+    <div class="err" id="lerr">${esc(msg)}</div><div class="acts" style="margin-top:12px"><button class="btn" id="lkgo">כניסה עם הקישור</button><button class="btn q" id="lback">חזרה</button></div></div>`;
+  else if(loginStep&&loginStep.finish)body=`<form id="ff"><p style="font-weight:600">כדי להשלים את הכניסה, הזינו שוב את כתובת המייל שאליה נשלח הקישור</p><label for="fe">כתובת מייל</label><input id="fe" type="email" dir="ltr" autocomplete="email">
+    <div class="err" id="lerr">${esc(msg)}</div><button class="btn" style="width:100%;margin-top:14px" type="submit">המשך</button></form>`;
+  else body=`<form id="lf">${legacy?`<label for="lu">שם פרטי</label><input id="lu" autocomplete="given-name" placeholder="השם הפרטי שלך">`:`<label for="le">כתובת מייל</label><input id="le" type="email" dir="ltr" autocomplete="email" placeholder="name@example.com" value="${esc(store.get('letters_email')||'')}">`}
   <label for="lp">מספר טלפון</label><input id="lp" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="050-0000000">
   <div class="err" id="lerr">${esc(msg)}</div><button class="btn" style="width:100%;margin-top:14px" type="submit">כניסה</button></form>
+  <p style="text-align:center;margin-top:10px"><button class="link" id="lmode">${legacy?'כניסה עם מייל וטלפון':'עוד לא רשום לך מייל? כניסה בשם וטלפון'}</button></p>`;
+  app.innerHTML=`<div class="login">${BRAND}<p class="tagline">מעקב אחרי ביצוע מכתבי הערכות, בקשות להמשך ומכתבי סיכום</p>${body}
   ${list.length?'':'<p class="empty">עדיין אין משתמשים ברשימה.</p>'}
-  <p class="note">גרסת הדגמה. הכניסה בשם וטלפון אינה אבטחה אמיתית, ואין להזין כאן מידע רפואי.</p></div>`;
-  const lp=document.getElementById('lp');lp.oninput=()=>{const d=digits(lp.value).slice(0,10);lp.value=d.length>3?d.slice(0,3)+'-'+d.slice(3):d;lp.classList.toggle('short',d.length>0&&d.length<10)};
-  document.getElementById('lf').onsubmit=e=>{e.preventDefault();const nm=document.getElementById('lu').value.trim().replace(/\s+/g,' '),ph=digits(document.getElementById('lp').value),u=list.find(x=>x.name.trim()===nm&&digits(x.phone)===ph),id=u?.id;
-    if(!u||!ph){document.getElementById('lerr').textContent='השם והטלפון לא תואמים לרשימה.';return}
-    meId=id;store.set('letters_me',id);lastAct=0;touch();view='menu';msg='';render()};
+  <p class="note">גרסת הדגמה. אין להזין כאן מידע רפואי.</p></div>`;
+  const E=id=>document.getElementById(id),fail=t=>{E('lerr').textContent=t};
+  const lp=E('lp');if(lp)lp.oninput=()=>{const d=digits(lp.value).slice(0,10);lp.value=d.length>3?d.slice(0,3)+'-'+d.slice(3):d;lp.classList.toggle('short',d.length>0&&d.length<10)};
+  if(E('lmode'))E('lmode').onclick=()=>{loginStep=legacy?null:{legacy:true};msg='';render()};
+  if(E('lback'))E('lback').onclick=()=>{loginStep=null;msg='';render()};
+  if(E('lkgo'))E('lkgo').onclick=async()=>{const h=E('lk').value.trim();if(!firebase.auth().isSignInWithEmailLink(h))return fail('זה לא נראה כמו הקישור מהמייל. העתיקו את כל הקישור.');
+    E('lkgo').disabled=true;try{msg='';await finishLink(loginStep.sent,h)}catch(x){E('lkgo').disabled=false;fail(authErr(x.code))}};
+  if(E('ff'))E('ff').onsubmit=async e=>{e.preventDefault();const em=normEmail(E('fe').value);if(!okEmail(em))return fail('כתובת המייל לא תקינה.');
+    try{msg='';await finishLink(em,location.href)}catch(x){fail(authErr(x.code))}};
+  if(E('lf'))E('lf').onsubmit=async e=>{e.preventDefault();const ph=digits(lp.value);
+    if(legacy){const nm=E('lu').value.trim().replace(/\s+/g,' '),u=list.find(x=>x.name.trim()===nm&&digits(x.phone)===ph);
+      if(!u||!ph)return fail('השם והטלפון לא תואמים לרשימה.');
+      if(u.email)return fail('למשתמש הזה כבר רשום מייל. היכנסו עם המייל והטלפון.');return enter(u.id)}
+    const em=normEmail(E('le').value);if(!okEmail(em))return fail('כתובת המייל לא תקינה.');
+    const u=list.find(x=>normEmail(x.email)===em&&digits(x.phone)===ph);if(!u||!ph)return fail('המייל והטלפון לא תואמים לרשימה.');
+    store.set('letters_email',em);if(authOk(u))return enter(u.id);
+    const b=e.submitter||E('lf').querySelector('button[type=submit]');b.disabled=true;b.textContent='שולח קישור...';
+    try{await firebase.auth().sendSignInLinkToEmail(em,{url:location.origin+location.pathname,handleCodeInApp:true});store.set('letters_pending',JSON.stringify({email:em,id:u.id}));loginStep={sent:em};msg='';render()}
+    catch(x){b.disabled=false;b.textContent='כניסה';fail(authErr(x.code))}};
 }
 
 function myOpen(){const u=me();const open=Object.values(letters).filter(LIVE);
@@ -595,27 +626,30 @@ function renderHistory(){
   ['hq','hf','ht'].forEach(id=>document.getElementById(id).onchange=e=>{hist[{hq:'q',hf:'from',ht:'to'}[id]]=e.target.value;renderHistory()});
 }
 
-function editRow(x){return`<tr class="editrow"><td colspan="5"><form id="ef"><div class="grid2"><div><label for="en">שם</label><input id="en" value="${esc(x.name)}"></div><div><label for="ep">טלפון</label><input id="ep" inputmode="tel" value="${esc(x.phone)}"></div>
+function editRow(x){return`<tr class="editrow"><td colspan="6"><form id="ef"><div class="grid2"><div><label for="en">שם</label><input id="en" value="${esc(x.name)}"></div><div><label for="ep">טלפון</label><input id="ep" inputmode="tel" value="${esc(x.phone)}"></div>
+  <div><label for="em">כתובת מייל</label><input id="em" type="email" dir="ltr" value="${esc(x.email||'')}"></div><div></div>
   <div><label for="ed">תחום</label><select id="ed">${Object.keys(DISC).map(d=>`<option value="${d}" ${d===x.disc?'selected':''}>${esc(DISC[d])}</option>`).join('')}</select></div>
   <div><label for="er">תפקיד</label><select id="er">${Object.keys(ROLE).map(r=>`<option value="${r}" ${r===x.role?'selected':''}>${esc(ROLE[r])}</option>`).join('')}</select></div></div>
   <label>ראש תחום עבור (מנהל/ת משתמשים ומבטל/ת סימונים בתחומים אלה)</label><div class="chk">${WRITING.map(d=>`<label><input type="checkbox" data-hd="${d}" ${(x.heads||[]).includes(d)?'checked':''}> ${esc(DISC[d])}</label>`).join('')}</div>
   <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="eadm" style="width:auto" ${x.admin?'checked':''}> מנהל/ת: הרשאות על כל התחומים</label>
   <div class="err" id="eerr"></div><div class="acts" style="margin-top:10px"><button class="btn" type="submit">שמירה</button><button class="btn q" type="button" id="ecan">ביטול</button></div></form></td></tr>`}
+function emailErr(em,id){if(!em)return'';if(!okEmail(em))return'כתובת המייל לא תקינה.';if(Object.values(users).some(x=>x.id!==id&&normEmail(x.email)===em))return'כתובת המייל כבר רשומה אצל משתמש אחר.';return''}
 function renderSettings(){
   const u=me(),discs=u.admin?Object.keys(DISC):(u.heads||[]),manage=discs.length>0;
   const list=Object.values(users).filter(x=>discs.includes(x.disc)).sort((a,b)=>(a.disc+a.name).localeCompare(b.disc+b.name,'he'));
-  app.innerHTML=header('הגדרות')+`<h3>הפרטים שלי</h3><div class="grid2"><div><label for="sn">שם</label><input id="sn" value="${esc(u.name)}"></div><div><label for="sp">טלפון</label><input id="sp" inputmode="tel" value="${esc(u.phone)}"></div></div>
+  app.innerHTML=header('הגדרות')+`<h3>הפרטים שלי</h3><div class="grid2"><div><label for="sn">שם</label><input id="sn" value="${esc(u.name)}"></div><div><label for="sp">טלפון</label><input id="sp" inputmode="tel" value="${esc(u.phone)}"></div><div><label for="sm">כתובת מייל</label><input id="sm" type="email" dir="ltr" autocomplete="email" value="${esc(u.email||'')}"></div></div>
+  <p class="note" style="margin-top:4px">הכניסה לאפליקציה היא במייל ובטלפון. אחרי שינוי מייל, בכניסה הבאה יישלח קישור לכתובת החדשה.</p>
   <label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="spush" style="width:auto" ${u.push!==false?'checked':''}> התראה קופצת בטלפון</label>${pushOk()?(Notification.permission==='denied'?'<p class="note">ההתראות חסומות בהגדרות הטלפון. כדי לקבל אותן צריך לאפשר אותן שם.</p>':''):'<p class="note">בטלפון הזה אין עדיין התראות קופצות. באייפון הן פועלות רק אחרי "הוספה למסך הבית" ופתיחה משם.</p>'}${pushOk()&&Notification.permission==='granted'&&u.push!==false?'<button class="link" id="ptest">שליחת התראת ניסיון לטלפון הזה</button>':''}
   <button class="btn q" id="ssave" style="margin-top:10px">שמירת הפרטים</button>
   <h3>תצוגה</h3><div class="seg" id="theme">${[['','אוטומטי'],['light','בהיר'],['dark','כהה']].map(([v,t])=>`<button data-th="${v}" class="${(document.documentElement.dataset.theme||'')===v?'on':''}">${t}</button>`).join('')}</div>
   <p class="note" style="margin-top:8px">להתקנה בטלפון: באייפון, שיתוף ← "הוספה למסך הבית". באנדרואיד, תפריט הדפדפן ← "התקנת אפליקציה".</p>
-  ${manage?`<h3>ניהול משתמשים${u.admin?' (כל התחומים)':' ('+esc(discs.map(d=>DISC[d]).join(', '))+')'}</h3><div class="scroll"><table class="utbl"><thead><tr><th>שם</th><th>תחום</th><th>תפקיד</th><th>טלפון</th><th></th></tr></thead><tbody>${list.map(x=>`<tr style="${x.active===false?'opacity:.5':''}"><td>${esc(x.name)}</td><td>${esc(DISC[x.disc])}</td><td>${esc(ROLE[x.role])}</td><td style="white-space:nowrap">${esc(x.phone)}</td><td style="white-space:nowrap">${canEditUsers(u)?`<button class="link" data-edit="${esc(x.id)}">עריכה</button> `:''}${x.id!==meId?`<button class="link" data-tog="${esc(x.id)}">${x.active===false?'החזרה':'הסרה'}</button>`:''}</td></tr>${editId===x.id&&canEditUsers(u)?editRow(x):''}`).join('')}</tbody></table></div>
-  <form id="af"><h3>הוספת משתמש</h3><div class="grid2"><div><label for="an">שם</label><input id="an"></div><div><label for="ap">טלפון</label><input id="ap" inputmode="tel"></div>
+  ${manage?`<h3>ניהול משתמשים${u.admin?' (כל התחומים)':' ('+esc(discs.map(d=>DISC[d]).join(', '))+')'}</h3><div class="scroll"><table class="utbl"><thead><tr><th>שם</th><th>תחום</th><th>תפקיד</th><th>טלפון</th><th>מייל</th><th></th></tr></thead><tbody>${list.map(x=>`<tr style="${x.active===false?'opacity:.5':''}"><td>${esc(x.name)}</td><td>${esc(DISC[x.disc])}</td><td>${esc(ROLE[x.role])}</td><td style="white-space:nowrap">${esc(x.phone)}</td><td dir="ltr" style="text-align:right;word-break:break-all">${x.email?esc(x.email):'<span style="color:var(--mute)">—</span>'}</td><td style="white-space:nowrap">${canEditUsers(u)?`<button class="link" data-edit="${esc(x.id)}">עריכה</button> `:''}${x.id!==meId?`<button class="link" data-tog="${esc(x.id)}">${x.active===false?'החזרה':'הסרה'}</button>`:''}</td></tr>${editId===x.id&&canEditUsers(u)?editRow(x):''}`).join('')}</tbody></table></div>
+  <form id="af"><h3>הוספת משתמש</h3><div class="grid2"><div><label for="an">שם</label><input id="an"></div><div><label for="ap">טלפון</label><input id="ap" inputmode="tel"></div><div><label for="am">כתובת מייל</label><input id="am" type="email" dir="ltr"></div><div></div>
   <div><label for="ad">תחום</label><select id="ad">${discs.map(d=>`<option value="${d}">${esc(DISC[d])}</option>`).join('')}</select></div>
   <div><label for="ar">תפקיד</label><select id="ar"><option value="staff">מטפל/ת</option>${u.admin?'<option value="head">ראש תחום</option><option value="office">מנהלת משרד</option><option value="director">מנהלת שיקום</option>':''}</select></div></div>
   <div class="err" id="aerr"></div><button class="btn" style="margin-top:12px" type="submit">הוספה</button></form>`:''}
   ${Object.values(letters).some(l=>l.sample)&&u.admin?`<h3>נתוני דוגמה</h3><button class="btn danger" id="clr">מחיקת מכתבי הדוגמה</button>`:''}`;
-  document.getElementById('ssave').onclick=async()=>{const n=document.getElementById('sn').value.trim(),p=document.getElementById('sp').value.trim();if(!n||!digits(p)){msg='שם וטלפון הם שדות חובה.';return render()}msg='';const on=document.getElementById('spush').checked;await db.doc('users/'+meId).update({name:n,phone:p,push:on}).catch(()=>{msg='השמירה נכשלה.';render()});
+  document.getElementById('ssave').onclick=async()=>{const n=document.getElementById('sn').value.trim(),p=document.getElementById('sp').value.trim(),em=normEmail(document.getElementById('sm').value);if(!n||!digits(p)){msg='שם וטלפון הם שדות חובה.';return render()}const ee=emailErr(em,meId);if(ee){msg=ee;return render()}msg='';const on=document.getElementById('spush').checked;await db.doc('users/'+meId).update({name:n,phone:p,email:em,push:on}).catch(()=>{msg='השמירה נכשלה.';render()});
     if(on){const r=await pushSub(true).catch(()=>'err');if(r==='denied')msg='כדי לקבל התראות צריך לאשר אותן בטלפון.';else if(r==='err')msg='ההרשמה להתראות נכשלה, נסו שוב.';if(r!=='ok'&&r!=='unsupported')render()}else await pushUnsub()};
   const pt=document.getElementById('ptest');if(pt)pt.onclick=async()=>{pt.disabled=true;try{const reg=await navigator.serviceWorker.ready,s=await reg.pushManager.getSubscription();if(!s)throw 0;await fetch(PUSH_URL+'/test',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({endpoint:s.endpoint})});pt.textContent='נשלחה התראת ניסיון'}catch(e){pt.textContent='השליחה נכשלה. שמרו שוב את הפרטים ונסו שוב.'}};
   app.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{const v=b.dataset.th;if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme;store.set('letters_theme',v||null);renderSettings()});
@@ -623,14 +657,15 @@ function renderSettings(){
   const ef=document.getElementById('ef');if(ef){document.getElementById('ecan').onclick=()=>{editId=null;renderSettings()};
     ef.onsubmit=async e=>{e.preventDefault();const id=editId,n=document.getElementById('en').value.trim(),p=document.getElementById('ep').value.trim(),er=document.getElementById('eerr');
       if(!n||digits(p).length<9){er.textContent='צריך שם ומספר טלפון מלא.';return}
-      if(Object.values(users).some(x=>x.id!==id&&digits(x.phone)===digits(p))){er.textContent='מספר הטלפון כבר רשום אצל משתמש אחר.';return}
+      if(Object.values(users).some(x=>x.id!==id&&digits(x.phone)===digits(p))){er.textContent='מספר הטלפון כבר רשום אצל משתמש אחר.';return}const em=normEmail(document.getElementById('em').value),ee=emailErr(em,id);if(ee){er.textContent=ee;return}
       const role=document.getElementById('er').value,heads=[...ef.querySelectorAll('[data-hd]')].filter(c=>c.checked).map(c=>c.dataset.hd);
-      try{await db.doc('users/'+id).update({name:n,phone:p,disc:document.getElementById('ed').value,role,heads,admin:document.getElementById('eadm').checked});editId=null;renderSettings()}catch(x){er.textContent='השמירה נכשלה.'}}}
+      try{await db.doc('users/'+id).update({name:n,phone:p,email:em,disc:document.getElementById('ed').value,role,heads,admin:document.getElementById('eadm').checked});editId=null;renderSettings()}catch(x){er.textContent='השמירה נכשלה.'}}}
   app.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{const x=users[b.dataset.tog];db.doc('users/'+x.id).update({active:x.active===false}).catch(()=>{})});
   const af=document.getElementById('af');if(af)af.onsubmit=async e=>{e.preventDefault();const n=document.getElementById('an').value.trim(),p=document.getElementById('ap').value.trim(),d=document.getElementById('ad').value,r=document.getElementById('ar').value,er=document.getElementById('aerr');
     if(!n||digits(p).length<9){er.textContent='צריך שם ומספר טלפון מלא.';return}
     if(Object.values(users).some(x=>digits(x.phone)===digits(p))){er.textContent='מספר הטלפון כבר רשום אצל משתמש אחר.';return}
-    const role=r==='office'?'office':r==='director'?'director':r;await db.collection('users').add({name:n,phone:p,disc:role==='office'?'office':role==='director'?'mgmt':d,role,heads:role==='head'?[d]:[],admin:role==='director',active:true}).catch(()=>{er.textContent='ההוספה נכשלה.'})};
+    const em=normEmail(document.getElementById('am').value),ee=emailErr(em,null);if(ee){er.textContent=ee;return}
+    const role=r==='office'?'office':r==='director'?'director':r;await db.collection('users').add({name:n,phone:p,email:em,disc:role==='office'?'office':role==='director'?'mgmt':d,role,heads:role==='head'?[d]:[],admin:role==='director',active:true}).catch(()=>{er.textContent='ההוספה נכשלה.'})};
   const clr=document.getElementById('clr');if(clr)clr.onclick=async()=>{if(clr.dataset.c!=='1'){clr.dataset.c='1';clr.textContent='לחצו שוב לאישור המחיקה';return}for(const l of Object.values(letters).filter(l=>l.sample))await db.doc('letters/'+l.id).delete().catch(()=>{})};
 }
 
@@ -673,7 +708,7 @@ async function pushUnsub(){if(!pushOk())return;try{const reg=await navigator.ser
 function pushSync(){const u=me();if(u&&u.push!==false)pushSub(false).catch(()=>{})}
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.open==='notifs'&&meId){view='notifs';msg='';render()}});
 if(new URLSearchParams(location.search).get('open')==='notifs'){view='notifs';history.replaceState(null,'',location.pathname)}
-const APP_VERSION='2026-12-14.2000';
+const APP_VERSION='2026-12-17.1122';
 function checkVersion(){if(document.getElementById('upd'))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(!v||!v.version||v.version===APP_VERSION||document.getElementById('upd'))return;
   const b=document.createElement('div');b.id='upd';b.className='upd';b.innerHTML='<span>יש גרסה חדשה לאפליקציה</span><button class="btn">רענון</button><button class="link" aria-label="סגירה">אחר כך</button>';
   b.querySelector('.btn').onclick=()=>location.replace(location.pathname+'?v='+encodeURIComponent(v.version));b.querySelector('.link').onclick=()=>b.remove();document.body.appendChild(b)}).catch(()=>{})}
@@ -711,10 +746,10 @@ function subNotifs(){if(unN)unN();notifs={};popShown=false;knownN=null;if(!meId)
 let lastMe=meId;
 (async()=>{
   const timer=setTimeout(()=>{if(!ready){loadErr='אי אפשר להגיע לנתונים כרגע. נסו לרענן בעוד רגע.';render()}},10000);
-  try{if(!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.projectId)throw 0;firebase.initializeApp(FIREBASE_CONFIG);await firebase.auth().signInAnonymously();db=firebase.firestore()}catch(e){db=null}
+  try{if(!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.projectId)throw 0;firebase.initializeApp(FIREBASE_CONFIG);const A=firebase.auth();await new Promise(r=>{const un=A.onAuthStateChanged(()=>{un();r()})});if(!A.currentUser)await A.signInAnonymously();authEmail=normEmail(A.currentUser.email)||null;db=firebase.firestore()}catch(e){db=null}
   if(!db){clearTimeout(timer);loadErr='אין חיבור למסד הנתונים. בדקו את הגדרות Firebase.';return render()}
   try{const u=await db.collection('users').limit(1).get();if(u.empty)await seed()}catch(e){}
-  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);subNotifs();pushSync();if(!drList||!drList.seeded)seedDr();const SK={s1:'סיכום הערכות',s2:'בקשה להמשך טיפול',s3:'סיכום טיפול',s4:'מכתב ביניים',s5:'סיכום טיפול'};Object.values(letters).filter(l=>l.sample&&!l.kind&&SK[l.id]).forEach(l=>db.doc('letters/'+l.id).update({kind:SK[l.id]}).catch(()=>{}));if(!drHist['drhist-sample'])seedDrHist();if(!letters.s6){const now=Date.now(),T=(d,h)=>new Date(now+d*864e5).toISOString().slice(0,10)+'T'+String(h).padStart(2,'0')+':00:00.000Z',D=d=>new Date(now+d*864e5).toISOString().slice(0,10),P=(disc,u,d)=>({disc,user:'u-'+u,done:true,doneAt:T(d,10),doneBy:'u-'+u}),off=Object.values(users).find(u=>u.role==='office')?.id||'u-alina';
+  const done=()=>{if(got.u&&got.l&&!ready){ready=true;clearTimeout(timer);if(meId&&!authOk(users[meId])){meId=null;store.set('letters_me',null)}if(firebase.auth().isSignInWithEmailLink(location.href)){const pend=JSON.parse(store.get('letters_pending')||'null');meId=null;if(pend)finishLink(pend.email,location.href).catch(x=>{history.replaceState(null,'',location.pathname);msg=authErr(x.code);render()});else loginStep={finish:true}}subNotifs();pushSync();if(!drList||!drList.seeded)seedDr();const SK={s1:'סיכום הערכות',s2:'בקשה להמשך טיפול',s3:'סיכום טיפול',s4:'מכתב ביניים',s5:'סיכום טיפול'};Object.values(letters).filter(l=>l.sample&&!l.kind&&SK[l.id]).forEach(l=>db.doc('letters/'+l.id).update({kind:SK[l.id]}).catch(()=>{}));if(!drHist['drhist-sample'])seedDrHist();if(!letters.s6){const now=Date.now(),T=(d,h)=>new Date(now+d*864e5).toISOString().slice(0,10)+'T'+String(h).padStart(2,'0')+':00:00.000Z',D=d=>new Date(now+d*864e5).toISOString().slice(0,10),P=(disc,u,d)=>({disc,user:'u-'+u,done:true,doneAt:T(d,10),doneBy:'u-'+u}),off=Object.values(users).find(u=>u.role==='office')?.id||'u-alina';
     const C={s6:{patient:'יעקב ד.',kind:'סיכום הערכות',createdBy:'u-ilana',createdAt:T(-30,9),due:D(-23),parts:[P('pt','ilana',-27),P('ot','gal',-25),P('slp','batya',-24)]},s7:{patient:'מרים ש.',kind:'בקשה להמשך טיפול',createdBy:'u-yochai',createdAt:T(-21,9),due:D(-14),parts:[P('pt','yochai',-19),P('psy','liat',-17),P('sw','hila',-16)]}};
     Object.entries(C).forEach(([id,l])=>{const off1=l.parts.reduce((m,p)=>p.doneAt>m?p.doneAt:m,'');db.doc('letters/'+id).set({...l,sample:true,remind:null,status:'closed',officeAt:off1,officeBy:l.createdBy,sentAt:new Date(new Date(off1).getTime()+864e5).toISOString(),sentBy:off,comments:[],history:[{at:l.createdAt,by:l.createdBy,a:'פתח/ה את המכתב'}]}).catch(()=>{})})}const old=Object.values(meetings).filter(m=>(m.requests||[]).length);if(old.length){const R=MR();old.forEach(m=>{m.requests.forEach(r=>{if(!R.requests.some(q=>q.name===r.name))R.requests.push(r)});db.doc('letters/'+m.id).update({requests:[]}).catch(()=>{})});saveMR(R,'העברת בקשות לרשימה הכללית')}}};
   function seedDrHist(){const now=Date.now(),D=n=>new Date(now+n*864e5).toISOString().slice(0,10),off=Object.values(users).find(u=>u.role==='office')?.id||'u-alina';
